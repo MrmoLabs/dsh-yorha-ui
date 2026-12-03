@@ -7,25 +7,23 @@
 [![GitHub release](https://img.shields.io/github/v/release/MrmoLabs/dsh-yorha-ui?display_name=tag)](https://github.com/MrmoLabs/dsh-yorha-ui/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-35322c.svg)](LICENSE)
 
-为 DeepSeek Harness Web 打造的 **NieR:Automata / YoRHa 工业终端主题**。
+为 DeepSeek Harness 客户端打造的 **NieR:Automata / YoRHa 工业终端主题**。
 
-它将 DSH Web 的工作区、会话列表、编辑器和浮层统一为沙色纸张、炭黑结构线与琥珀色状态标记，同时保留浅色/深色模式和原有交互逻辑。
+从空会话到工具审批，用沙色、炭黑、双分隔线和琥珀状态标记统一工作界面。工作区、输入、发送、停止与审批继续使用 DSH 原生控件。
 
-![dsh-yorha-ui visual preview](docs/yorha-ui-preview.svg)
+![YoRHa 战术终端浅色界面](docs/screenshots/yorha-web-light.png)
 
-> Theme preview：展示的是插件实际视觉规则的结构化预览，不包含额外动画或游戏素材。
+截图来自当前源码构建，在 DSH `0.2.2-rc.5` 中以本地模拟模型验收。[深色](docs/screenshots/yorha-web-dark.png) · [窄窗口](docs/screenshots/yorha-web-narrow.png) · [Windows Desktop](docs/screenshots/yorha-desktop-light.png) · [等待审批](docs/screenshots/yorha-web-approval.png) · [审批流程录屏](docs/screenshots/yorha-web-approval.webm)
 
 ## 特性
 
-- 沙色与炭黑双主题，跟随 DSH 外观模式切换
-- 全局直角几何、硬边框和无阴影工业界面
-- 经典 YoRHa 风格工作区导航：项目标题、机械导轨、反色视频选中态
-- 32px 注册网格、轻量纸张纹理、顶部系统状态轨
-- 编辑器、菜单、对话框、代码块和语法高亮统一配色
-- 右下角 `YoRHa // TACTICAL INTERFACE 11945` 可直接打开源码仓库
-- 选中会话与展开项目时提供短促的一次性反馈，无持续页面动画
-- 支持减少动态效果设置，无运行时 CDN 或图片依赖
-- 通过 DSH 的主题服务叠加令牌，可在主题重绘后保持生效
+- 侧栏和空会话共用原创几何标记。空会话使用双分隔线和 32 px 网格，适配浅色、深色与窄窗口
+- 会话标题根据宿主实际状态显示「执行中」「等待审批」「等待回答」或「等待审阅方案」
+- 项目导轨和反色选中区分工作区与当前会话。状态标记和键盘焦点在浅色、深色及反色背景分别配色
+- 工具、审批和错误用细边线区分。模型名称、用户消息和失败原因仍由宿主显示
+- 展开项目和选中会话的单次反馈尊重「减少动态效果」。主题运行所需样式随包提供
+
+品牌和会话状态依赖宿主提供的客户端槽位，槽位或状态接口缺失时仍可使用基础主题。
 
 ## 安装
 
@@ -96,7 +94,7 @@ node scripts/serve-motion-preview.mjs
 构建产物位于 `dist/`：
 
 - `dist/index.js`：DSH 主机端入口
-- `dist/client.js`：自注册、无相对运行时依赖的浏览器端 bundle
+- `dist/client.js`：自注册的单文件客户端 bundle，槽位组件使用 DSH 自带的 React
 
 ## 自动发布
 
@@ -106,6 +104,8 @@ node scripts/serve-motion-preview.mjs
 - `Release`：推送 `v*` Tag 后，校验 Tag 与 `package.json` 版本一致，执行同一组检查与回归测试，创建带 `.tgz` 附件的 GitHub Release，并通过 npm Trusted Publishing 发布同一包。
 
 ## 项目范围
+
+`docs/yorha-ui-preview.svg` 是早期的结构示意，`docs/motion-preview.html` 用于独立演示侧栏动效。[详细设计与验收方案](docs/yorha-ui-optimization-plan.zh-CN.md)
 
 `src/client.ts` 是当前主题实现。`src/prompt`、`src/tools`、`src/templates`、`src/theme/tokens.css` 和 `src/types.ts` 是早期 agent-facing 插件草稿，不进入当前构建，仅保留为设计参考。
 

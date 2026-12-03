@@ -9,9 +9,8 @@ window.__ModuleLoader__.load({id:"dsh-yorha-ui",factory:(require)=>{var module={
  * IMPORTANT: the DSH client loader executes this file as a classic script
  * inside a shared combo bundle. The served file must therefore be a single
  * self-registering unit — the build wraps the compiled CommonJS output in
- * `window.__ModuleLoader__.load({ id, factory })` — and it must not contain
- * any runtime `import`/`require` of relative modules. Everything (palette,
- * CSS, logic) lives in this one file and is inlined by the build.
+ * `window.__ModuleLoader__.load({ id, factory })`. Palette, CSS and logic
+ * live in this file. Optional slot components use the host's React runtime.
  *
  * What the plugin does:
  *  1. Stacks the YoRHa alias-token layer through the `theme` service. The
@@ -26,14 +25,12 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.apply = exports.inject = exports.YORHA_STRICT_CSS = exports.YORHA_TOKENS = void 0;
 /** Monospace stack used for data, timestamps, hashes and system logs. */
 const CODE_FONT = "'Cascadia Mono', 'JetBrains Mono', 'Consolas', 'SF Mono', 'Menlo', 'DejaVu Sans Mono', monospace";
-/** Terminal-flavoured UI face (latin glyphs). Remove this pair to keep the stock UI font. */
-const UI_FONT = "'Cascadia Mono', 'JetBrains Mono', 'Consolas', 'Segoe UI', system-ui, sans-serif";
+/** Readable system type for interface prose; data and code keep their own stack. */
+const UI_FONT = "system-ui, 'Segoe UI', 'Microsoft YaHei UI', sans-serif";
 /** Invisible box-shadow (used to neutralise elevation shadows without invalidating composed lists). */
 const NO_SHADOW = '0 0 0 0 transparent';
 /** Crisp 0.5px registration-line "elevation" used instead of soft shadows. */
 const REGISTRATION_LINE = '0 0 0 0.5px var(--dsw-elevation-stroke-color)';
-/** Public source repository opened from the fixed footer signature. */
-const REPOSITORY_URL = 'https://github.com/MrmoLabs/dsh-yorha-ui';
 /**
  * Full alias-layer override for the DeepSeek Harness Web shell.
  * Left column = light scheme, right column = `body[data-ds-dark-theme]`.
@@ -64,7 +61,7 @@ exports.YORHA_TOKENS = {
     // — brand / buttons -----------------------------------------------------
     '--dsw-alias-brand-primary': { light: '#3C3933', dark: '#E9E5D6' },
     '--dsw-alias-brand-primary-invert': { light: '#F2EFE2', dark: '#23211C' },
-    '--dsw-alias-brand-primary-new-colorprimary-new-color': { light: '#C17B1A', dark: '#E58D28' },
+    '--dsw-alias-brand-primary-new-colorprimary-new-color': { light: '#85570C', dark: '#E58D28' },
     '--dsw-alias-brand-text': { light: '#3C3933', dark: '#E9E5D6' },
     '--dsw-alias-button-contrast-fill': { light: '#3C3933', dark: '#DCD8C8' },
     '--dsw-alias-button-elevated-fill': { light: '#EFECDF', dark: '#3B3830' },
@@ -89,9 +86,9 @@ exports.YORHA_TOKENS = {
     '--dsw-alias-interactive-bg-hover-solid': { light: '#D5D1C1', dark: '#45413A' },
     // — text -----------------------------------------------------------------
     '--dsw-alias-label-primary': { light: '#26231E', dark: '#ECE8D9' },
-    '--dsw-alias-label-secondary': { light: '#5C574B', dark: '#C6C1B1' },
-    '--dsw-alias-label-tertiary': { light: '#8B8576', dark: '#A29D8D' },
-    '--dsw-alias-label-caption': { light: '#8B8576', dark: '#8F8A7C' },
+    '--dsw-alias-label-secondary': { light: '#4B463B', dark: '#C6C1B1' },
+    '--dsw-alias-label-tertiary': { light: '#514B40', dark: '#A29D8D' },
+    '--dsw-alias-label-caption': { light: '#514B40', dark: '#A29D8D' },
     '--dsw-alias-label-dimmed': { light: '#B0AA9A', dark: '#56524A' },
     '--dsw-alias-label-primary-bluish': { light: '#3C3933', dark: '#E2DECF' },
     '--dsw-alias-label-primary-dimmed': { light: '#6F6A5D', dark: '#9A9587' },
@@ -183,9 +180,9 @@ exports.YORHA_STRICT_CSS = `
 body.dsh-plugin-yorha {
   --yorha-ink: #35322c;
   --yorha-ink-soft: rgba(53, 50, 44, 0.44);
-  --yorha-paper: #c9c5b4;
   --yorha-paper-raised: #e8e4d6;
-  --yorha-accent: #c17b1a;
+  --yorha-accent: #85570c;
+  --yorha-accent-on-inverse: #e58d28;
   --yorha-grid: rgba(53, 50, 44, 0.055);
   --yorha-hatch: rgba(53, 50, 44, 0.095);
   letter-spacing: 0.012em;
@@ -194,9 +191,9 @@ body.dsh-plugin-yorha {
 body.dsh-plugin-yorha[data-ds-dark-theme] {
   --yorha-ink: #e9e5d6;
   --yorha-ink-soft: rgba(233, 229, 214, 0.34);
-  --yorha-paper: #23211c;
   --yorha-paper-raised: #353129;
   --yorha-accent: #e58d28;
+  --yorha-accent-on-inverse: #85570c;
   --yorha-grid: rgba(233, 229, 214, 0.035);
   --yorha-hatch: rgba(233, 229, 214, 0.075);
 }
@@ -211,72 +208,25 @@ body.dsh-plugin-yorha *::after {
   -webkit-backdrop-filter: none !important;
 }
 
-/* Fine paper grain + terminal registration grid. */
-body.dsh-plugin-yorha [class*="_frame"],
-body.dsh-plugin-yorha [class*="_centerCol"],
-body.dsh-plugin-yorha [class*="_scrollBody"] {
+/* Keep the host's streaming indicator on the transcript's neutral text ramp. */
+body.dsh-plugin-yorha [data-conversation-content] {
+  --dsw-alias-label-deep-diving: var(--dsw-alias-label-secondary);
+  --dsw-alias-label-deep-diving-shimmer: var(--dsw-alias-label-primary);
+}
+
+/* The grid belongs to the empty conversation. The transcript has a solid surface. */
+body.dsh-plugin-yorha [data-conversation-scroll]:has([class$="_composerHero"]) {
   background-image:
-    radial-gradient(circle at 18% 24%, var(--yorha-grid) 0 0.7px, transparent 0.8px),
-    radial-gradient(circle at 71% 63%, var(--yorha-grid) 0 0.65px, transparent 0.75px),
     linear-gradient(90deg, transparent 0 31px, var(--yorha-grid) 32px, transparent 33px),
     linear-gradient(0deg, transparent 0 31px, var(--yorha-grid) 32px, transparent 33px) !important;
-  background-size: 19px 23px, 29px 31px, 32px 32px, 32px 32px !important;
+  background-size: 32px 32px !important;
 }
 
-/* Top registration rule: a persistent mechanical-system signature. */
-body.dsh-plugin-yorha #root::before {
-  content: '';
-  position: fixed;
-  z-index: 2147482000;
-  inset: 0 0 auto;
-  height: 6px;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg,
-      var(--yorha-ink) 0 7%,
-      transparent 7% 8%,
-      var(--yorha-accent) 8% 18%,
-      transparent 18% 18.5%,
-      var(--yorha-ink) 18.5% 68%,
-      transparent 68% 69%,
-      var(--yorha-ink) 69% 91%,
-      var(--yorha-accent) 91% 100%);
-}
-
-body.dsh-plugin-yorha .dsh-yorha-repository-link {
-  position: fixed;
-  z-index: 2147481999;
-  right: 22px;
-  bottom: 12px;
-  color: var(--yorha-ink);
-  font: 600 10px/1.4 var(--ds-font-family-code, monospace);
-  letter-spacing: 0.08em;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-body.dsh-plugin-yorha .dsh-yorha-repository-link:hover,
-body.dsh-plugin-yorha .dsh-yorha-repository-link:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-/* Three-column chassis: hard dividers and an amber activity notch. */
+/* Three-column chassis: hard dividers and a neutral registration rail. */
 body.dsh-plugin-yorha [class*="_sidebarCol"] {
   position: relative;
   border-right: 1px solid var(--yorha-ink-soft) !important;
   background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 94%, var(--yorha-paper-raised)) !important;
-}
-
-body.dsh-plugin-yorha [class*="_sidebarCol"]::after {
-  content: '';
-  position: absolute;
-  z-index: 4;
-  top: 92px;
-  right: -2px;
-  width: 3px;
-  height: 76px;
-  background: var(--yorha-accent);
 }
 
 body.dsh-plugin-yorha [class*="_detailsCol"] {
@@ -296,26 +246,19 @@ body.dsh-plugin-yorha [class*="_sidebarCol"] {
 
 body.dsh-plugin-yorha [class*="_sidebarCol"] button[class$="_newSession"] {
   border: 1px solid var(--yorha-ink-soft) !important;
-  border-left: 5px solid var(--yorha-ink) !important;
-  background:
-    linear-gradient(90deg, color-mix(in srgb, var(--yorha-paper-raised) 86%, transparent), transparent) !important;
+  background: var(--dsw-alias-button-primary-fill) !important;
+  color: var(--dsw-alias-label-primary-foreground) !important;
   font-weight: 600;
-  letter-spacing: 0.06em;
+}
+
+body.dsh-plugin-yorha [class*="_sidebarCol"] button[class$="_newSession"]:hover {
+  background: var(--dsw-alias-button-primary-hover) !important;
 }
 
 body.dsh-plugin-yorha [class*="_sectionHeader"] {
   margin-top: 8px;
   padding-bottom: 9px !important;
   border-bottom: 3px double var(--yorha-ink-soft);
-}
-
-body.dsh-plugin-yorha [class*="_sectionHeader"]::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  margin-right: 7px;
-  background: var(--yorha-accent);
-  transform: rotate(45deg);
 }
 
 body.dsh-plugin-yorha [class*="_listArea"] {
@@ -399,10 +342,9 @@ body.dsh-plugin-yorha [class*="_sessionRow"]:hover {
 
 body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"] {
   padding-right: 13px !important;
-  border-left: 5px solid var(--yorha-accent) !important;
+  border-left: 5px solid var(--yorha-accent-on-inverse) !important;
   color: var(--yorha-paper-raised) !important;
   background: var(--yorha-ink) !important;
-  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%);
 }
 
 body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"] * {
@@ -410,8 +352,8 @@ body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"] * {
 }
 
 body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"]::before {
-  border-color: var(--yorha-accent);
-  background: var(--yorha-accent);
+  border-color: var(--yorha-accent-on-inverse);
+  background: var(--yorha-accent-on-inverse);
 }
 
 /* One-shot target acquisition: the persistent left rail still identifies selection. */
@@ -420,7 +362,7 @@ body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"]::after {
   position: absolute;
   inset: auto 9px 1px 0;
   height: 1px;
-  background: var(--yorha-accent);
+  background: var(--yorha-accent-on-inverse);
   pointer-events: none;
   transform-origin: left center;
   animation: yorha-target-lock 140ms steps(5, end) both;
@@ -437,53 +379,165 @@ body.dsh-plugin-yorha [class*="_triggerRow"] {
   background: linear-gradient(90deg, var(--yorha-hatch), transparent) !important;
 }
 
-/* Central command seat. */
-body.dsh-plugin-yorha [class*="_composerHero"] {
+/* A geometric mark is shared by the sidebar and the empty conversation. */
+.dsh-plugin-yorha .yorha-brand-mark {
   position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  align-items: center;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  font-size: 24px;
+  color: var(--dsw-alias-label-primary);
 }
 
-body.dsh-plugin-yorha [class*="_composerHero"]::before {
-  content: '';
+.dsh-plugin-yorha .yorha-brand-mark::before,
+.dsh-plugin-yorha .yorha-brand-mark::after {
+  content: "";
+  height: 60%;
+  border: 1px solid currentColor;
+  transform: skewY(-26deg);
+}
+
+.dsh-plugin-yorha .yorha-brand-mark::before {
+  background: currentColor;
+}
+
+.dsh-plugin-yorha [data-slot="sidebar.brand.mark"] .yorha-brand-mark {
+  margin-inline-end: 4px;
+}
+
+.dsh-plugin-yorha .yorha-brand-name {
+  color: var(--dsw-alias-label-primary);
+  font: 700 16px/1.25 var(--ds-font-family-ui, system-ui, sans-serif);
+  letter-spacing: 0.075em;
+}
+
+/* The title override applies only to the known hero structure, and only while our mark wins the slot. */
+.dsh-plugin-yorha .yorha-hero-heading,
+.dsh-plugin-yorha .yorha-hero-help {
+  display: none;
+}
+
+.dsh-plugin-yorha [data-conversation-content] [class$="_headline"]:has(> [class$="_fishHitbox"] .yorha-hero-title):has(> [class$="_titleGroup"]) {
+  position: relative;
   display: block;
-  width: min(100%, 712px);
-  margin: 0 auto 10px;
-  border-bottom: 3px double var(--yorha-ink-soft);
+  padding-bottom: 12px;
 }
 
-body.dsh-plugin-yorha [class*="_headlineText"] {
-  letter-spacing: 0.06em;
-  text-shadow: 1px 1px 0 color-mix(in srgb, var(--yorha-paper) 65%, transparent);
+.dsh-plugin-yorha [data-conversation-content] [class$="_headline"]:has(> [class$="_fishHitbox"] .yorha-hero-title) > [class$="_titleGroup"] {
+  position: absolute;
+  inset: 0 0 auto auto;
 }
 
-/* Composer reads as a physical terminal panel rather than a floating card. */
-body.dsh-plugin-yorha [class*="_composerStack"] [class*="_card"] {
-  border: 1px solid var(--yorha-ink-soft) !important;
-  border-top: 5px solid var(--yorha-ink) !important;
-  background:
-    linear-gradient(135deg, var(--yorha-hatch) 0 1px, transparent 1px 7px) 0 0 / 8px 8px,
-    var(--dsw-specific-input-major) !important;
+.dsh-plugin-yorha [data-conversation-content] [class$="_headline"]:has(> [class$="_fishHitbox"] .yorha-hero-title) > [class$="_titleGroup"] > :first-child {
+  display: none;
 }
 
-body.dsh-plugin-yorha [contenteditable="true"],
-body.dsh-plugin-yorha textarea,
-body.dsh-plugin-yorha input {
-  font-family: var(--ds-font-family-code, monospace) !important;
-  letter-spacing: 0.02em;
+.dsh-plugin-yorha [data-conversation-content] [class$="_headline"]:has(> [class$="_titleGroup"]) > [class$="_fishHitbox"]:has(.yorha-hero-title) {
+  display: block;
 }
 
-/* Controls and list rows gain the flat high-contrast feedback of the game UI. */
-body.dsh-plugin-yorha button:not(:disabled):hover {
-  color: var(--dsw-alias-label-primary) !important;
-  background-color: color-mix(in srgb, var(--yorha-accent) 14%, transparent) !important;
-  outline: 1px solid color-mix(in srgb, var(--yorha-accent) 72%, transparent);
-  outline-offset: -1px;
+.dsh-plugin-yorha [data-conversation-content] [class$="_headline"]:has(> [class$="_titleGroup"]) .yorha-hero-title {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.dsh-plugin-yorha [data-conversation-content] [class$="_headline"]:has(> [class$="_titleGroup"]) .yorha-hero-heading {
+  display: block;
+  padding-inline-end: 68px;
+  color: var(--dsw-alias-label-primary);
+  font: 650 clamp(24px, 4vw, 36px)/1.18 var(--ds-font-family-ui, system-ui, sans-serif);
+}
+
+.dsh-plugin-yorha [data-conversation-content] [class$="_headline"]:has(> [class$="_titleGroup"]) .yorha-hero-help {
+  display: block;
+  grid-column: 1 / -1;
+  border-top: 3px double var(--dsw-alias-border-l4);
+  padding-top: 12px;
+  color: var(--dsw-alias-label-secondary);
+  font: 400 14px/1.5 var(--ds-font-family-ui, system-ui, sans-serif);
+}
+
+body.dsh-plugin-yorha [data-composer-card] {
+  border: 1px solid var(--dsw-alias-border-l4) !important;
+  background: var(--dsw-specific-input-major) !important;
+}
+
+body.dsh-plugin-yorha [data-composer-card] :is([data-composer-input], [data-composer-placeholder]) {
+  font-family: system-ui, sans-serif;
+}
+
+.dsh-plugin-yorha .yorha-session-status:not(:empty) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 4px;
+  color: var(--dsw-alias-label-primary);
+  font: 600 12px/1.5 var(--ds-font-family-ui, system-ui, sans-serif);
+  white-space: nowrap;
+}
+
+.dsh-plugin-yorha .yorha-session-status:not(:empty)::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+}
+
+body.dsh-plugin-yorha [data-conversation-content] [data-tool][data-state],
+body.dsh-plugin-yorha [data-conversation-content] [class$="_turnErrorRow"][role="status"] {
+  border-inline-start: 1px solid var(--dsw-alias-border-l3);
+  padding-inline-start: 8px;
+}
+
+body.dsh-plugin-yorha [data-conversation-content] [data-tool]:is([data-state="preparing"], [data-state="running"]) {
+  border-inline-start: 1px solid var(--dsw-alias-brand-primary-new-colorprimary-new-color) !important;
+}
+
+body.dsh-plugin-yorha [data-approval-key] {
+  --dsw-alias-state-warn-primary: var(--dsw-alias-label-primary);
+  --dsw-alias-state-warn-secondary: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
+}
+
+body.dsh-plugin-yorha [data-conversation-content] [data-tool][data-state="error"],
+body.dsh-plugin-yorha [data-conversation-content] [class$="_turnErrorRow"][role="status"]:has([class$="_turnErrorCode"]) {
+  border-inline-start-color: var(--dsw-alias-state-error-primary);
+}
+
+body.dsh-plugin-yorha [data-conversation-content] [class$="_turnErrorMessage"] {
+  color: var(--dsw-alias-label-primary);
+}
+
+@media (max-width: 768px) {
+  .dsh-plugin-yorha [data-conversation-content] [class$="_headline"]:has(> [class$="_fishHitbox"] .yorha-hero-title) > [class$="_titleGroup"] {
+    display: none;
+  }
+
+  .dsh-plugin-yorha [data-conversation-content] [class$="_headline"]:has(> [class$="_titleGroup"]) .yorha-hero-heading {
+    padding-inline-end: 0;
+  }
+
+  .dsh-plugin-yorha .yorha-session-status:not(:empty) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    padding: 0;
+  }
 }
 
 body.dsh-plugin-yorha [role="dialog"],
 body.dsh-plugin-yorha [role="menu"],
 body.dsh-plugin-yorha [role="listbox"] {
   border: 1px solid var(--yorha-ink-soft) !important;
-  border-top: 4px solid var(--yorha-ink) !important;
 }
 
 body.dsh-plugin-yorha hr {
@@ -491,9 +545,15 @@ body.dsh-plugin-yorha hr {
   border-top: 3px double var(--yorha-ink-soft) !important;
 }
 
-body.dsh-plugin-yorha *:focus-visible {
+body.dsh-plugin-yorha :focus-visible {
   outline: 1px solid var(--dsw-alias-brand-primary-new-colorprimary-new-color);
   outline-offset: 1px;
+}
+
+body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"]:focus-visible,
+body.dsh-plugin-yorha [class*="_sidebarCol"] button[class$="_newSession"]:focus-visible {
+  outline-offset: -2px;
+  outline-color: var(--yorha-accent-on-inverse);
 }
 
 body.dsh-plugin-yorha textarea,
@@ -503,15 +563,8 @@ body.dsh-plugin-yorha [contenteditable="true"] {
 }
 
 body.dsh-plugin-yorha ::selection {
-  background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
-  color: var(--dsw-alias-label-primary-inverted);
-}
-
-@media (max-width: 900px) {
-  body.dsh-plugin-yorha .dsh-yorha-repository-link,
-  body.dsh-plugin-yorha [class*="_composerHero"]::before {
-    display: none;
-  }
+  background: var(--dsw-alias-state-warn-secondary);
+  color: #23211c;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -525,16 +578,11 @@ body.dsh-plugin-yorha ::selection {
 }
 
 @media print {
-  body.dsh-plugin-yorha #root::before,
-  body.dsh-plugin-yorha [class*="_sidebarCol"]::after,
-  body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"]::after,
-  body.dsh-plugin-yorha .dsh-yorha-repository-link {
+  body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"]::after {
     display: none !important;
   }
 
-  body.dsh-plugin-yorha [class*="_frame"],
-  body.dsh-plugin-yorha [class*="_centerCol"],
-  body.dsh-plugin-yorha [class*="_scrollBody"],
+  body.dsh-plugin-yorha [data-conversation-scroll]:has([class$="_composerHero"]),
   body.dsh-plugin-yorha [class*="_sidebarCol"] {
     background-image: none !important;
   }
@@ -543,13 +591,81 @@ body.dsh-plugin-yorha ::selection {
 `.trim();
 /** Service surface this browser plugin requires (`theme` is the UI theme seat). */
 exports.inject = ['theme'];
+const UI_LOCALE = 'dsh-yorha-ui';
+const UI_STRINGS = {
+    en: {
+        heading: 'YoRHa Tactical Terminal',
+        inputHelp: 'Choose a workspace or enter a command.',
+        running: 'Running',
+        approval: 'Awaiting approval',
+        question: 'Awaiting answer',
+        'plan-review': 'Awaiting plan review',
+    },
+    zh: {
+        heading: 'YoRHa 战术终端',
+        inputHelp: '选择工作区或输入指令',
+        running: '执行中',
+        approval: '等待审批',
+        question: '等待回答',
+        'plan-review': '等待审阅方案',
+    },
+};
+function statusLabel(facts) {
+    const pending = facts?.pendingInteraction?.kind;
+    if (pending === 'approval' || pending === 'question' || pending === 'plan-review')
+        return pending;
+    if (facts?.running === true)
+        return 'running';
+    return undefined;
+}
+function registerPresentation(ctx) {
+    let react;
+    try {
+        react = require('react');
+    }
+    catch {
+        // A composition without the shared renderer can still load the token and CSS layers.
+        return;
+    }
+    const h = react.createElement;
+    const slots = ctx.slots;
+    const brandPriority = -20;
+    ctx.effect(() => ctx.locale.register(UI_LOCALE, UI_STRINGS), 'dsh-yorha-ui: interface text');
+    function Mark() {
+        return h('span', { className: 'yorha-brand-mark', 'aria-hidden': 'true' });
+    }
+    function BrandName() {
+        return h('span', { className: 'yorha-brand-name' }, 'YoRHa');
+    }
+    function Hero({ t }) {
+        return h('span', { className: 'yorha-hero-title' }, h(Mark, null), h('span', { className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, t('heading')), h('span', { className: 'yorha-hero-help' }, t('inputHelp')));
+    }
+    function SessionStatus({ sessionId, useSessionStatus, t }) {
+        const label = useSessionStatus(snapshot => statusLabel(snapshot.get(sessionId)));
+        return h('span', { className: 'yorha-session-status', role: 'status' }, label === undefined ? null : t(label));
+    }
+    function Status(props) {
+        return props.sessionId !== undefined && props.useSessionStatus !== undefined
+            ? h(SessionStatus, { ...props })
+            : null;
+    }
+    slots.inject('sidebar.brand.mark', () => slots.inject('sidebar.brand.name', function* () {
+        yield slots.register({ name: 'sidebar.brand.mark', priority: brandPriority }, Mark);
+        yield slots.register({ name: 'sidebar.brand.name', priority: brandPriority }, BrandName);
+    }));
+    slots.inject('conversation.hero.brand.mark', () => slots.register({
+        name: 'conversation.hero.brand.mark', priority: brandPriority, locale: UI_LOCALE,
+    }, Hero));
+    slots.inject('conversation.session.header.utilities', () => slots.register({
+        name: 'conversation.session.header.utilities', id: 'dsh-yorha-ui-status', order: -10, locale: UI_LOCALE,
+    }, Status));
+}
 /** Marker class scoping the strict geometry stylesheet. */
 const MARKER_CLASS = 'dsh-plugin-yorha';
 /** Shared by every Cordis effect instance created from this browser module. */
 const decorationMount = {
     references: 0,
     style: null,
-    repositoryLink: null,
     readyListener: null,
     observer: null,
 };
@@ -575,17 +691,6 @@ function mountDecorations() {
         style.textContent = exports.YORHA_STRICT_CSS;
         document.head.appendChild(style);
         decorationMount.style = style;
-    }
-    if (!decorationMount.repositoryLink) {
-        const repositoryLink = document.createElement('a');
-        repositoryLink.className = 'dsh-yorha-repository-link';
-        repositoryLink.href = REPOSITORY_URL;
-        repositoryLink.ariaLabel = 'Open the dsh-yorha-ui source repository';
-        repositoryLink.target = '_blank';
-        repositoryLink.rel = 'noreferrer';
-        repositoryLink.textContent = 'YoRHa // TACTICAL INTERFACE  11945';
-        document.body.appendChild(repositoryLink);
-        decorationMount.repositoryLink = repositoryLink;
     }
     document.body.classList.add(MARKER_CLASS);
     cancelPendingDecorationMount();
@@ -616,9 +721,7 @@ function acquireDecorations() {
         if (decorationMount.references > 0)
             return;
         cancelPendingDecorationMount();
-        decorationMount.repositoryLink?.remove();
         decorationMount.style?.remove();
-        decorationMount.repositoryLink = null;
         decorationMount.style = null;
         if (typeof document !== 'undefined')
             document.body?.classList.remove(MARKER_CLASS);
@@ -629,6 +732,7 @@ function apply(ctx) {
     ctx.effect(() => ctx.theme.overrideTokens('yorha-palette', exports.YORHA_TOKENS), 'dsh-yorha-ui: YoRHa alias-token layer');
     // 2. Strict geometric rules (radius 0, flat shadows, industrial focus).
     ctx.effect(acquireDecorations, 'dsh-yorha-ui: strict geometry stylesheet');
+    ctx.inject?.(['slots', 'locale'], registerPresentation);
 }
 exports.apply = apply;
 return module.exports;}});

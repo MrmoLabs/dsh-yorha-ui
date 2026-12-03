@@ -79,7 +79,7 @@ class FakeMutationObserver {
   }
 }
 
-async function loadClient(document = new FakeDocument()) {
+async function loadClient(document = new FakeDocument(), require = () => assert.fail('theme alone needs no runtime modules')) {
   FakeMutationObserver.instances = [];
   const source = await readFile(new URL('../dist/client.js', import.meta.url), 'utf8');
   let registration;
@@ -97,10 +97,10 @@ async function loadClient(document = new FakeDocument()) {
 
   vm.runInNewContext(source, context, { filename: 'dist/client.js' });
   assert.ok(registration, 'client bundle must self-register');
-  return { client: registration.factory(() => assert.fail('bundle must not require runtime modules')), document, registration };
+  return { client: registration.factory(require), document, registration };
 }
 
-function applyClient(client) {
+function applyClient(client, extra = {}) {
   const effects = [];
   const tokenLayers = [];
   const ctx = {
@@ -112,7 +112,8 @@ function applyClient(client) {
     },
     effect(callback, label) {
       effects.push({ label, cleanup: callback() });
-    }
+    },
+    ...extra,
   };
 
   client.apply(ctx);
@@ -142,16 +143,12 @@ test('apply mounts one token layer and shared decorations until the last cleanup
   assert.equal(first.tokenLayers[0].source, 'yorha-palette');
   assert.equal(Object.keys(first.tokenLayers[0].tokens).length, 114);
   assert.equal(document.head.children.length, 1);
-  assert.equal(document.body.children.length, 1);
+  assert.equal(document.body.children.length, 0);
   assert.equal(document.head.children[0].dataset.plugin, 'dsh-yorha-ui');
-  assert.equal(document.body.children[0].className, 'dsh-yorha-repository-link');
-  assert.equal(document.body.children[0].ariaLabel, 'Open the dsh-yorha-ui source repository');
-  assert.equal(document.body.children[0].rel, 'noreferrer');
   assert.ok(document.body.classList.contains('dsh-plugin-yorha'));
 
   decorationCleanup(first.effects)();
   assert.equal(document.head.children.length, 1, 'first cleanup must preserve shared decorations');
-  assert.equal(document.body.children.length, 1);
 
   decorationCleanup(second.effects)();
   assert.equal(document.head.children.length, 0);
@@ -172,11 +169,77 @@ test('decoration mounting retries when head and body appear after apply', async 
   FakeMutationObserver.instances[0].callback();
 
   assert.equal(document.head.children.length, 1);
-  assert.equal(document.body.children.length, 1);
+  assert.equal(document.body.children.length, 0);
   assert.ok(!document.listeners.has('DOMContentLoaded'));
   assert.ok(FakeMutationObserver.instances[0].disconnected);
 
   decorationCleanup(effects)();
   assert.equal(document.head.children.length, 0);
   assert.equal(document.body.children.length, 0);
+});
+
+test('optional presentation contributes a localized hero and reads the bound session status', async () => {
+  const { client } = await loadClient(new FakeDocument(), (name) => {
+    assert.equal(name, 'react');
+    return {
+      createElement(type, props, ...children) {
+        return typeof type === 'function' ? type(props ?? {}) : { type, props, children };
+      }
+    };
+  });
+  const registrations = new Map();
+  const cleanups = [];
+  let dictionaries;
+  applyClient(client, {
+    inject(services, activate) {
+      assert.deepEqual(Array.from(services), ['slots', 'locale']);
+      activate({
+        effect(callback) {
+          cleanups.push(callback());
+        },
+        locale: {
+          register(namespace, texts) {
+            assert.equal(namespace, 'dsh-yorha-ui');
+            dictionaries = texts;
+            return () => { dictionaries = undefined; };
+          },
+        },
+        slots: {
+          inject(_name, install) {
+            const value = install();
+            const local = typeof value === 'function' ? [value] : [...value];
+            const dispose = () => local.forEach(cleanup => cleanup());
+            cleanups.push(dispose);
+            return dispose;
+          },
+          register(options, component) {
+            registrations.set(options.name, component);
+            return () => registrations.delete(options.name);
+          },
+        },
+      });
+    },
+  });
+  assert.equal(registrations.size, 4);
+  const t = key => dictionaries.zh[key];
+  const hero = registrations.get('conversation.hero.brand.mark')({ t });
+  assert.equal(hero.children[1].children[0], 'YoRHa 战术终端');
+  const render = registrations.get('conversation.session.header.utilities');
+  assert.equal(render({ sessionId: 'current', t }), null);
+  const snapshot = new Map([
+    ['other', { running: true, pendingInteraction: { kind: 'approval' } }],
+  ]);
+  const props = { sessionId: 'current', t, useSessionStatus: select => select(snapshot) };
+  assert.equal(render(props).children[0], null);
+  snapshot.set('current', { running: true });
+  assert.equal(render(props).children[0], '执行中');
+  snapshot.set('current', { running: true, pendingInteraction: { kind: 'approval' } });
+  assert.equal(render(props).children[0], '等待审批');
+  snapshot.set('current', { running: false, pendingInteraction: { kind: 'question' } });
+  assert.equal(render(props).children[0], '等待回答');
+  snapshot.set('current', { running: false, completionFailed: true });
+  assert.equal(render(props).children[0], null);
+  cleanups.reverse().forEach(cleanup => cleanup());
+  assert.equal(registrations.size, 0);
+  assert.equal(dictionaries, undefined);
 });

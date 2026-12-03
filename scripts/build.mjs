@@ -2,10 +2,10 @@
  * Build dsh-yorha-ui (pure node — no external bundler).
  *
  * The browser half (`exports["./client"]`) MUST be a single self-registering
- * file that calls `window.__ModuleLoader__.load({ id, factory })` with every
- * dependency inlined: the DSH Web client loader runs these as classic scripts
- * inside shared combo bundles, so raw ESM `import`s or extra relative files
- * abort the whole combo. `src/client.ts` is therefore self-contained and is
+ * file that calls `window.__ModuleLoader__.load({ id, factory })`. Only the
+ * host's shared React module may be loaded through the factory. The DSH
+ * Web client loader runs these as classic scripts inside shared combo
+ * bundles. `src/client.ts` is therefore self-contained and is
  * compiled to CommonJS (`tsconfig.client.json`), then wrapped with the same
  * preamble/footer the reference plugin `dsh-mermaid` and the built-in client
  * modules use.
@@ -45,8 +45,9 @@ runTsc('tsconfig.client.json');
 await mkdir('dist', { recursive: true });
 const raw = await readFile(join(root, '.build', 'client', 'client.js'), 'utf8');
 const code = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
-if (/\bimport\b|require\(/.test(code)) {
-  throw new Error('client bundle must not contain runtime imports/requires');
+const ownCode = code.replace(/\brequire\((['"])react\1\)/g, '');
+if (/\bimport\b|\brequire\s*\(/.test(ownCode)) {
+  throw new Error('client bundle may only load the host React runtime');
 }
 const banner = `window.__ModuleLoader__.load({id:"${NAME}",factory:(require)=>{var module={exports:{}};var exports=module.exports;`;
 const footer = 'return module.exports;}});';

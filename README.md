@@ -7,25 +7,23 @@ English | [简体中文](README.zh-CN.md)
 [![GitHub release](https://img.shields.io/github/v/release/MrmoLabs/dsh-yorha-ui?display_name=tag)](https://github.com/MrmoLabs/dsh-yorha-ui/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-35322c.svg)](LICENSE)
 
-A **NieR:Automata / YoRHa-inspired industrial terminal theme** for DeepSeek Harness Web.
+A **NieR:Automata / YoRHa-inspired industrial terminal theme** for the DeepSeek Harness client.
 
-It reshapes the DSH Web workspace, session list, composer, and overlays with sand-toned paper, charcoal structural lines, and amber status markers while preserving the original interactions and light/dark appearance modes.
+Sand, charcoal, double rules, and amber status markers carry the theme from a blank session into tool approval. Workspace selection, input, sending, stopping, and approval use the native DSH controls.
 
-![dsh-yorha-ui visual preview](docs/yorha-ui-preview.svg)
+![YoRHa Tactical Terminal in light mode](docs/screenshots/yorha-web-light.png)
 
-> Theme preview: a structured representation of the plugin's actual visual rules. It contains no additional animation or game assets.
+Captured from the current source build in DSH `0.2.2-rc.5` with a local test model. [Dark mode](docs/screenshots/yorha-web-dark.png) · [Narrow window](docs/screenshots/yorha-web-narrow.png) · [Windows Desktop](docs/screenshots/yorha-desktop-light.png) · [Awaiting approval](docs/screenshots/yorha-web-approval.png) · [Approval walkthrough](docs/screenshots/yorha-web-approval.webm)
 
 ## Features
 
-- Sand and charcoal palettes that follow the DSH appearance mode
-- Square geometry, hard borders, and shadow-free industrial surfaces
-- YoRHa-style workspace navigation with project headers, mechanical rails, and a reverse-video active session
-- A 32px registration grid, subtle paper texture, and segmented system rail
-- Consistent colors for the composer, menus, dialogs, code blocks, and syntax highlighting
-- A clickable `YoRHa // TACTICAL INTERFACE 11945` repository link in the lower-right corner
-- Short, one-shot selection and expansion feedback; no continuous page animation
-- Reduced-motion support, with no runtime CDN or image dependencies
-- Theme-token overrides that survive DSH theme repaints
+- An original geometric mark shared by the sidebar and blank session, with a double rule and a 32 px grid on the home screen
+- Live session labels for running, approval, answers, and plan review, sourced from the host session
+- A reverse-video selection and distinct keyboard focus, with colors tuned for light and dark surfaces
+- Structural rules for tools, approval, and errors. Model names, user messages, and error details come from the host
+- Brief selection and expansion feedback that respects reduced motion. Runtime styles are shipped in the package
+
+Brand and status components use host slots. The base theme remains available when applicable slots or session data are unavailable.
 
 ## Install
 
@@ -96,7 +94,7 @@ Open `http://127.0.0.1:4173/` and click the project and session rows. The previe
 Build output is written to `dist/`:
 
 - `dist/index.js`: DSH host entry
-- `dist/client.js`: self-registering browser bundle with no relative runtime dependencies
+- `dist/client.js`: self-registering browser bundle. Slot components use the React runtime provided by DSH
 
 ## Automated releases
 
@@ -106,6 +104,8 @@ The repository contains two GitHub Actions workflows:
 - `Release` verifies that a pushed `v*` tag matches the `package.json` version, runs the same checks and regression tests, creates a GitHub Release with the `.tgz` archive attached, and publishes the same archive through npm Trusted Publishing.
 
 ## Project scope
+
+`docs/yorha-ui-preview.svg` is an earlier structural mockup. `docs/motion-preview.html` demonstrates the sidebar feedback in isolation. [Design and acceptance plan (Chinese)](docs/yorha-ui-optimization-plan.zh-CN.md)
 
 `src/client.ts` contains the current theme implementation. `src/prompt`, `src/tools`, `src/templates`, `src/theme/tokens.css`, and `src/types.ts` are early agent-facing plugin drafts. They are retained as design references and are not included in the current build.
 
