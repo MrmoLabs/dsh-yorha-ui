@@ -25,7 +25,7 @@ The opening follows DSH's light, dark, or system appearance, using lighter sand 
 
 ## Features
 
-- An original geometric mark shared by the sidebar and blank session, with a double rule and a 32 px grid on the home screen
+- An original geometric mark shared by the sidebar and blank session, with a faint 40 px dashed grid and short registration lines aligned to the empty workspace
 - Live session labels for running, approval, answers, and plan review, sourced from the host session
 - A reverse-video selection and distinct keyboard focus, with colors tuned for light and dark surfaces
 - Structural rules for tools, approval, and errors. Model names, user messages, and error details come from the host

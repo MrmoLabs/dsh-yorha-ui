@@ -301,6 +301,159 @@ function mountStartup() {
 exports.mountStartup = mountStartup;
 
 return exports;})({});
+const workspaceDecorationModule=(exports=>{
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.mountRegistrationMarks = exports.conversationGridCss = void 0;
+const GRID_PITCH = 40;
+const GRID_TILE = 120;
+const GRID_ORIGIN = 12;
+const GRID_DASHES = [6, 6];
+const PALETTES = {
+    light: { ink: '53, 50, 44', gridOpacity: .055 },
+    dark: { ink: '233, 229, 214', gridOpacity: .042 },
+};
+function ink(scheme, opacity) {
+    return `rgba(${PALETTES[scheme].ink}, ${opacity})`;
+}
+function conversationGridCss() {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = GRID_TILE;
+    const ctx = canvas.getContext?.('2d');
+    if (!ctx)
+        return '';
+    const tile = (scheme) => {
+        ctx.clearRect(0, 0, GRID_TILE, GRID_TILE);
+        ctx.strokeStyle = ink(scheme, PALETTES[scheme].gridOpacity);
+        ctx.lineWidth = 1;
+        ctx.setLineDash(GRID_DASHES);
+        ctx.lineDashOffset = 4;
+        ctx.beginPath();
+        for (let cell = GRID_ORIGIN + .5; cell < GRID_TILE; cell += GRID_PITCH) {
+            ctx.moveTo(cell, 0);
+            ctx.lineTo(cell, GRID_TILE);
+            ctx.moveTo(0, cell);
+            ctx.lineTo(GRID_TILE, cell);
+        }
+        ctx.stroke();
+        return `url("${canvas.toDataURL()}")`;
+    };
+    // Three cells make one seamless tile for both the 40px pitch and the 12px dash cycle.
+    return `
+body.dsh-plugin-yorha {
+  --yorha-conversation-grid: ${tile('light')};
+}
+body.dsh-plugin-yorha[data-ds-dark-theme] {
+  --yorha-conversation-grid: ${tile('dark')};
+}`;
+}
+exports.conversationGridCss = conversationGridCss;
+function drawRegistration(ctx, bounds, scheme) {
+    const { width, height, left, right, titleRule, composerBottom } = bounds;
+    const horizontal = (x, y, length, opacity) => {
+        ctx.fillStyle = ink(scheme, opacity);
+        ctx.fillRect(x, y, length, 1);
+    };
+    const vertical = (x, y, length, opacity) => {
+        ctx.fillStyle = ink(scheme, opacity);
+        ctx.fillRect(x, y, 1, length);
+    };
+    const cross = (x, y, radius, opacity) => {
+        horizontal(x - radius, y, radius * 2 + 1, opacity);
+        vertical(x, y - radius, radius, opacity);
+        vertical(x, y + 1, radius, opacity);
+    };
+    const lower = Math.min(height - 38, composerBottom + 48);
+    if (Math.min(left, width - right) < 72) {
+        // Keep a short bracket below the input when the side gutters close.
+        const y = Math.min(height - 8, composerBottom + 16);
+        if (y > composerBottom + 7) {
+            horizontal(left, y, 24, .28);
+            vertical(left, y - 6, 7, .28);
+        }
+        return;
+    }
+    const leftAnchor = left - 36;
+    const rightAnchor = right + 36;
+    const startY = Math.max(38, titleRule - 118);
+    const stopY = Math.min(height - 50, composerBottom + 86);
+    if (titleRule >= startY + 10 && stopY >= titleRule + 10) {
+        horizontal(40, titleRule, Math.max(0, leftAnchor - 40), .33);
+        horizontal(rightAnchor, titleRule, Math.max(0, width - rightAnchor - 40), .33);
+        vertical(leftAnchor, startY, titleRule - startY - 10, .18);
+        vertical(rightAnchor, titleRule + 10, stopY - titleRule - 10, .18);
+        cross(leftAnchor, titleRule, 4, .45);
+        cross(rightAnchor, titleRule, 4, .45);
+        cross(leftAnchor, startY, 3, .30);
+        cross(rightAnchor, stopY, 3, .30);
+    }
+    if (lower > composerBottom + 10) {
+        horizontal(left, lower, 72, .28);
+        vertical(left, lower - 10, 11, .28);
+        horizontal(right - 36, lower, 36, .28);
+        vertical(right, lower - 10, 11, .28);
+    }
+    horizontal(42, 52, 46, .24);
+    vertical(42, 52, 16, .24);
+    horizontal(width - 88, height - 56, 46, .24);
+    vertical(width - 42, height - 72, 16, .24);
+}
+function mountRegistrationMarks(heading) {
+    const area = heading.closest('[data-conversation-scroll]');
+    const seat = heading.closest('[data-composer-seat]');
+    if (!area || !seat || typeof ResizeObserver === 'undefined')
+        return;
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (!ctx)
+        return;
+    let previous = '';
+    const clear = () => {
+        previous = '';
+        area.style.removeProperty('--yorha-registration-light');
+        area.style.removeProperty('--yorha-registration-dark');
+    };
+    const paint = () => {
+        const composer = seat.querySelector('[data-composer-card]');
+        const frame = area.getBoundingClientRect();
+        const card = composer?.getBoundingClientRect();
+        if (!card?.width || !card.height || !frame.width || !frame.height) {
+            clear();
+            return;
+        }
+        const bounds = {
+            width: Math.round(frame.width),
+            height: Math.round(frame.height),
+            left: Math.round(card.left - frame.left),
+            right: Math.round(card.right - frame.left),
+            titleRule: Math.round(heading.getBoundingClientRect().bottom - frame.top + 14),
+            composerBottom: Math.round(card.bottom - frame.top),
+        };
+        const signature = Object.values(bounds).join(',');
+        if (signature === previous)
+            return;
+        previous = signature;
+        canvas.width = bounds.width;
+        canvas.height = bounds.height;
+        for (const scheme of ['light', 'dark']) {
+            ctx.clearRect(0, 0, bounds.width, bounds.height);
+            drawRegistration(ctx, bounds, scheme);
+            area.style.setProperty(`--yorha-registration-${scheme}`, `url("${canvas.toDataURL()}")`);
+        }
+    };
+    paint();
+    const observer = new ResizeObserver(paint);
+    observer.observe(area);
+    observer.observe(seat);
+    observer.observe(heading);
+    return () => {
+        observer.disconnect();
+        clear();
+    };
+}
+exports.mountRegistrationMarks = mountRegistrationMarks;
+
+return exports;})({});
 "use strict";
 /**
  * dsh-yorha-ui — browser half (self-contained).
@@ -327,6 +480,7 @@ return exports;})({});
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.apply = exports.inject = exports.YORHA_STRICT_CSS = exports.YORHA_TOKENS = void 0;
 const startup_js_1 = startupModule;
+const workspace_decoration_js_1 = workspaceDecorationModule;
 /** Monospace stack used for data, timestamps, hashes and system logs. */
 const CODE_FONT = "'Cascadia Mono', 'JetBrains Mono', 'Consolas', 'SF Mono', 'Menlo', 'DejaVu Sans Mono', monospace";
 /** Readable system type for interface prose; data and code keep their own stack. */
@@ -335,6 +489,7 @@ const UI_FONT = "system-ui, 'Segoe UI', 'Microsoft YaHei UI', sans-serif";
 const NO_SHADOW = '0 0 0 0 transparent';
 /** Crisp 0.5px registration-line "elevation" used instead of soft shadows. */
 const REGISTRATION_LINE = '0 0 0 0.5px var(--dsw-elevation-stroke-color)';
+const REPOSITORY_URL = 'https://github.com/MrmoLabs/dsh-yorha-ui';
 /**
  * Full alias-layer override for the DeepSeek Harness Web shell.
  * Left column = light scheme, right column = `body[data-ds-dark-theme]`.
@@ -518,12 +673,44 @@ body.dsh-plugin-yorha [data-conversation-content] {
   --dsw-alias-label-deep-diving-shimmer: var(--dsw-alias-label-primary);
 }
 
-/* The grid belongs to the empty conversation. The transcript has a solid surface. */
-body.dsh-plugin-yorha [data-conversation-scroll]:has([class$="_composerHero"]) {
+/* The grid stays at viewport scale. Only the empty workspace adds registration marks. */
+body.dsh-plugin-yorha [data-conversation-scroll] {
+  --yorha-registration-layer: var(--yorha-registration-light, none);
   background-image:
-    linear-gradient(90deg, transparent 0 31px, var(--yorha-grid) 32px, transparent 33px),
-    linear-gradient(0deg, transparent 0 31px, var(--yorha-grid) 32px, transparent 33px) !important;
-  background-size: 32px 32px !important;
+    var(--yorha-registration-layer),
+    var(--yorha-conversation-grid, none) !important;
+  background-size: 100% 100%, 120px 120px !important;
+  background-repeat: no-repeat, repeat !important;
+}
+
+body.dsh-plugin-yorha[data-ds-dark-theme] [data-conversation-scroll] {
+  --yorha-registration-layer: var(--yorha-registration-dark, none);
+}
+
+body.dsh-plugin-yorha .dsh-yorha-repository-link {
+  position: fixed;
+  z-index: 10;
+  right: 22px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--yorha-ink);
+  font: 600 11px/1.4 ${CODE_FONT};
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+body.dsh-plugin-yorha .dsh-yorha-repository-link:hover,
+body.dsh-plugin-yorha .dsh-yorha-repository-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  body.dsh-plugin-yorha .dsh-yorha-repository-link {
+    display: none;
+  }
 }
 
 /* Three-column chassis: hard dividers and a neutral registration rail. */
@@ -882,11 +1069,12 @@ body.dsh-plugin-yorha ::selection {
 }
 
 @media print {
+  body.dsh-plugin-yorha .dsh-yorha-repository-link,
   body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"]::after {
     display: none !important;
   }
 
-  body.dsh-plugin-yorha [data-conversation-scroll]:has([class$="_composerHero"]),
+  body.dsh-plugin-yorha [data-conversation-scroll],
   body.dsh-plugin-yorha [class*="_sidebarCol"] {
     background-image: none !important;
   }
@@ -942,7 +1130,9 @@ function registerPresentation(ctx) {
         return h('span', { className: 'yorha-brand-name' }, 'YoRHa');
     }
     function Hero({ t }) {
-        return h('span', { className: 'yorha-hero-title' }, h(Mark, null), h('span', { className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, t('heading')), h('span', { className: 'yorha-hero-help' }, t('inputHelp')));
+        const heading = react.useRef(null);
+        react.useEffect(() => heading.current ? (0, workspace_decoration_js_1.mountRegistrationMarks)(heading.current) : undefined, []);
+        return h('span', { className: 'yorha-hero-title' }, h(Mark, null), h('span', { ref: heading, className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, t('heading')), h('span', { className: 'yorha-hero-help' }, t('inputHelp')));
     }
     function SessionStatus({ sessionId, useSessionStatus, t }) {
         const label = useSessionStatus(snapshot => statusLabel(snapshot.get(sessionId)));
@@ -970,6 +1160,7 @@ const MARKER_CLASS = 'dsh-plugin-yorha';
 const decorationMount = {
     references: 0,
     style: null,
+    repositoryLink: null,
     readyListener: null,
     observer: null,
 };
@@ -992,9 +1183,19 @@ function mountDecorations() {
         const style = document.createElement('style');
         style.dataset.plugin = 'dsh-yorha-ui';
         style.dataset.pluginCss = 'dsh-yorha-ui/strict';
-        style.textContent = exports.YORHA_STRICT_CSS;
+        style.textContent = exports.YORHA_STRICT_CSS + (0, workspace_decoration_js_1.conversationGridCss)();
         document.head.appendChild(style);
         decorationMount.style = style;
+    }
+    if (!decorationMount.repositoryLink) {
+        const link = document.createElement('a');
+        link.className = 'dsh-yorha-repository-link';
+        link.href = REPOSITORY_URL;
+        link.target = '_blank';
+        link.rel = 'noreferrer';
+        link.textContent = 'YoRHa // TACTICAL INTERFACE  11945';
+        document.body.appendChild(link);
+        decorationMount.repositoryLink = link;
     }
     document.body.classList.add(MARKER_CLASS);
     cancelPendingDecorationMount();
@@ -1025,6 +1226,8 @@ function acquireDecorations() {
         if (decorationMount.references > 0)
             return;
         cancelPendingDecorationMount();
+        decorationMount.repositoryLink?.remove();
+        decorationMount.repositoryLink = null;
         decorationMount.style?.remove();
         decorationMount.style = null;
         if (typeof document !== 'undefined')

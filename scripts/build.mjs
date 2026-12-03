@@ -5,7 +5,7 @@
  * file that calls `window.__ModuleLoader__.load({ id, factory })`. Only the
  * host's shared React module may be loaded through the factory. The DSH
  * Web client loader runs these as classic scripts inside shared combo
- * bundles. The client source and its startup scene are compiled to CommonJS
+ * bundles. The client source and its visual helpers are compiled to CommonJS
  * (`tsconfig.client.json`), then combined and wrapped with the same
  * preamble/footer the reference plugin `dsh-mermaid` and the built-in client
  * modules use.
@@ -43,11 +43,19 @@ runTsc('tsconfig.esm.json');
 runTsc('tsconfig.client.json');
 
 await mkdir('dist', { recursive: true });
-const raw = await readFile(join(root, '.build', 'client', 'client.js'), 'utf8');
-const startup = await readFile(join(root, '.build', 'client', 'startup.js'), 'utf8');
-const clientCode = raw.replace('require("./startup.js")', 'startupModule');
-if (clientCode === raw) throw new Error('expected one startup scene module in the browser entry');
-const combined = 'const startupModule=(exports=>{\n' + startup + '\nreturn exports;})({});\n' + clientCode;
+let clientCode = await readFile(join(root, '.build', 'client', 'client.js'), 'utf8');
+const embedded = [];
+for (const [file, binding] of [
+  ['startup', 'startupModule'],
+  ['workspace-decoration', 'workspaceDecorationModule'],
+]) {
+  const code = await readFile(join(root, '.build', 'client', file + '.js'), 'utf8');
+  const rewritten = clientCode.replace(`require("./${file}.js")`, binding);
+  if (rewritten === clientCode) throw new Error(`expected ${file} in the browser entry`);
+  clientCode = rewritten;
+  embedded.push(`const ${binding}=(exports=>{\n${code}\nreturn exports;})({});\n`);
+}
+const combined = embedded.join('') + clientCode;
 const code = combined.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 const ownCode = code.replace(/\brequire\((['"])react\1\)/g, '');
 if (/\bimport\b|\brequire\s*\(/.test(ownCode)) {

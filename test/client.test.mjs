@@ -143,7 +143,7 @@ test('startup follows the host theme, completes the full sweep, and does not rep
     const element = createElement(tagName);
     if (tagName !== 'canvas') return element;
     const methods = ['fillRect', 'fillText', 'beginPath', 'moveTo', 'lineTo',
-      'closePath', 'fill', 'stroke', 'drawImage', 'clearRect'];
+      'closePath', 'fill', 'stroke', 'drawImage', 'clearRect', 'setLineDash'];
     const canvasContext = Object.fromEntries(methods.map(name => [name, () => {}]));
     canvasContext.fillRect = (x, y, width, height) => {
       if (x === 0 && y === 0 && width === 320 && height === 220) openingPaper = canvasContext.fillStyle;
@@ -151,7 +151,7 @@ test('startup follows the host theme, completes the full sweep, and does not rep
     canvasContext.drawImage = (...args) => {
       if (args.length === 9 && (args[3] !== args[7] || args[4] !== args[8])) fragmentDraws++;
     };
-    return Object.assign(element, { style: {}, setAttribute() {}, getContext: () => canvasContext });
+    return Object.assign(element, { style: {}, setAttribute() {}, getContext: () => canvasContext, toDataURL: () => 'data:image/png;base64,' });
   };
   const media = {
     matches: true,
@@ -179,7 +179,7 @@ test('startup follows the host theme, completes the full sweep, and does not rep
   });
 
   const reduced = applyClient(client);
-  assert.equal(document.body.children.length, 0);
+  assert.equal(document.body.children.some(child => child.tagName === 'CANVAS'), false);
   assert.equal(rootAttributes.size, 0);
   decorationCleanup(reduced.effects)();
   media.matches = false;
@@ -227,13 +227,13 @@ test('startup follows the host theme, completes the full sweep, and does not rep
 
   now = 4800;
   nextFrame();
-  assert.equal(document.body.children.length, 0);
+  assert.equal(document.body.children.some(child => child.tagName === 'CANVAS'), false);
   assert.equal(themeObserver.disconnected, true);
   assert.equal(windowListeners.size + motionListeners.size + systemThemeListeners.size + document.listeners.size, 0);
   assert.equal(nextFrame, undefined);
   assert.equal(watchdog, undefined);
   const reloaded = applyClient(client);
-  assert.equal(document.body.children.length, 0);
+  assert.equal(document.body.children.some(child => child.tagName === 'CANVAS'), false);
   for (const effect of [...first.effects, ...reloaded.effects]) effect.cleanup?.();
 });
 
@@ -280,12 +280,19 @@ test('apply mounts one token layer and shared decorations until the last cleanup
   assert.equal(first.tokenLayers[0].source, 'yorha-palette');
   assert.equal(Object.keys(first.tokenLayers[0].tokens).length, 114);
   assert.equal(document.head.children.length, 1);
-  assert.equal(document.body.children.length, 0);
+  assert.equal(document.body.children.length, 1);
+  const [link] = document.body.children;
+  assert.equal(link.tagName, 'A');
+  assert.equal(link.href, 'https://github.com/MrmoLabs/dsh-yorha-ui');
+  assert.equal(link.target, '_blank');
+  assert.equal(link.rel, 'noreferrer');
+  assert.equal(link.textContent, 'YoRHa // TACTICAL INTERFACE  11945');
   assert.equal(document.head.children[0].dataset.plugin, 'dsh-yorha-ui');
   assert.ok(document.body.classList.contains('dsh-plugin-yorha'));
 
   decorationCleanup(first.effects)();
   assert.equal(document.head.children.length, 1, 'first cleanup must preserve shared decorations');
+  assert.equal(document.body.children[0], link);
 
   decorationCleanup(second.effects)();
   assert.equal(document.head.children.length, 0);
@@ -306,7 +313,7 @@ test('decoration mounting retries when head and body appear after apply', async 
   FakeMutationObserver.instances[0].callback();
 
   assert.equal(document.head.children.length, 1);
-  assert.equal(document.body.children.length, 0);
+  assert.equal(document.body.children[0].tagName, 'A');
   assert.ok(!document.listeners.has('DOMContentLoaded'));
   assert.ok(FakeMutationObserver.instances[0].disconnected);
 
@@ -319,6 +326,10 @@ test('optional presentation contributes a localized hero and reads the bound ses
   const { client } = await loadClient(new FakeDocument(), (name) => {
     assert.equal(name, 'react');
     return {
+      useRef(initial) {
+        return { current: initial };
+      },
+      useEffect() {},
       createElement(type, props, ...children) {
         return typeof type === 'function' ? type(props ?? {}) : { type, props, children };
       }

@@ -22,6 +22,7 @@
  */
 
 import { mountStartup } from './startup.js';
+import { conversationGridCss, mountRegistrationMarks } from './workspace-decoration.js';
 
 export type TokenPair = { light: string; dark: string };
 export type TokenOverrides = Record<string, TokenPair>;
@@ -38,6 +39,8 @@ const NO_SHADOW = '0 0 0 0 transparent';
 
 /** Crisp 0.5px registration-line "elevation" used instead of soft shadows. */
 const REGISTRATION_LINE = '0 0 0 0.5px var(--dsw-elevation-stroke-color)';
+
+const REPOSITORY_URL = 'https://github.com/MrmoLabs/dsh-yorha-ui';
 
 /**
  * Full alias-layer override for the DeepSeek Harness Web shell.
@@ -223,12 +226,44 @@ body.dsh-plugin-yorha [data-conversation-content] {
   --dsw-alias-label-deep-diving-shimmer: var(--dsw-alias-label-primary);
 }
 
-/* The grid belongs to the empty conversation. The transcript has a solid surface. */
-body.dsh-plugin-yorha [data-conversation-scroll]:has([class$="_composerHero"]) {
+/* The grid stays at viewport scale. Only the empty workspace adds registration marks. */
+body.dsh-plugin-yorha [data-conversation-scroll] {
+  --yorha-registration-layer: var(--yorha-registration-light, none);
   background-image:
-    linear-gradient(90deg, transparent 0 31px, var(--yorha-grid) 32px, transparent 33px),
-    linear-gradient(0deg, transparent 0 31px, var(--yorha-grid) 32px, transparent 33px) !important;
-  background-size: 32px 32px !important;
+    var(--yorha-registration-layer),
+    var(--yorha-conversation-grid, none) !important;
+  background-size: 100% 100%, 120px 120px !important;
+  background-repeat: no-repeat, repeat !important;
+}
+
+body.dsh-plugin-yorha[data-ds-dark-theme] [data-conversation-scroll] {
+  --yorha-registration-layer: var(--yorha-registration-dark, none);
+}
+
+body.dsh-plugin-yorha .dsh-yorha-repository-link {
+  position: fixed;
+  z-index: 10;
+  right: 22px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: var(--yorha-ink);
+  font: 600 11px/1.4 ${CODE_FONT};
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+body.dsh-plugin-yorha .dsh-yorha-repository-link:hover,
+body.dsh-plugin-yorha .dsh-yorha-repository-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  body.dsh-plugin-yorha .dsh-yorha-repository-link {
+    display: none;
+  }
 }
 
 /* Three-column chassis: hard dividers and a neutral registration rail. */
@@ -587,11 +622,12 @@ body.dsh-plugin-yorha ::selection {
 }
 
 @media print {
+  body.dsh-plugin-yorha .dsh-yorha-repository-link,
   body.dsh-plugin-yorha [class*="_sessionRow"][aria-selected="true"]::after {
     display: none !important;
   }
 
-  body.dsh-plugin-yorha [data-conversation-scroll]:has([class$="_composerHero"]),
+  body.dsh-plugin-yorha [data-conversation-scroll],
   body.dsh-plugin-yorha [class*="_sidebarCol"] {
     background-image: none !important;
   }
@@ -641,6 +677,8 @@ interface HostReact {
     props: Record<string, unknown> | null,
     ...children: unknown[]
   ): unknown;
+  useRef<T>(initial: T): { current: T };
+  useEffect(effect: () => (() => void) | undefined, dependencies: readonly unknown[]): void;
 }
 
 declare function require(name: 'react'): HostReact;
@@ -705,9 +743,11 @@ function registerPresentation(ctx: PresentationCtx): void {
     return h('span', { className: 'yorha-brand-name' }, 'YoRHa');
   }
   function Hero({ t }: { t: Translate }) {
+    const heading = react.useRef<HTMLElement | null>(null);
+    react.useEffect(() => heading.current ? mountRegistrationMarks(heading.current) : undefined, []);
     return h('span', { className: 'yorha-hero-title' },
       h(Mark, null),
-      h('span', { className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, t('heading')),
+      h('span', { ref: heading, className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, t('heading')),
       h('span', { className: 'yorha-hero-help' }, t('inputHelp')));
   }
   function SessionStatus({ sessionId, useSessionStatus, t }: Required<StatusSlotProps>) {
@@ -739,6 +779,7 @@ const MARKER_CLASS = 'dsh-plugin-yorha';
 interface DecorationMountState {
   references: number;
   style: HTMLStyleElement | null;
+  repositoryLink: HTMLAnchorElement | null;
   readyListener: (() => void) | null;
   observer: MutationObserver | null;
 }
@@ -747,6 +788,7 @@ interface DecorationMountState {
 const decorationMount: DecorationMountState = {
   references: 0,
   style: null,
+  repositoryLink: null,
   readyListener: null,
   observer: null,
 };
@@ -774,9 +816,20 @@ function mountDecorations(): boolean {
     const style = document.createElement('style');
     style.dataset.plugin = 'dsh-yorha-ui';
     style.dataset.pluginCss = 'dsh-yorha-ui/strict';
-    style.textContent = YORHA_STRICT_CSS;
+    style.textContent = YORHA_STRICT_CSS + conversationGridCss();
     document.head.appendChild(style);
     decorationMount.style = style;
+  }
+
+  if (!decorationMount.repositoryLink) {
+    const link = document.createElement('a');
+    link.className = 'dsh-yorha-repository-link';
+    link.href = REPOSITORY_URL;
+    link.target = '_blank';
+    link.rel = 'noreferrer';
+    link.textContent = 'YoRHa // TACTICAL INTERFACE  11945';
+    document.body.appendChild(link);
+    decorationMount.repositoryLink = link;
   }
 
   document.body.classList.add(MARKER_CLASS);
@@ -811,6 +864,8 @@ function acquireDecorations(): () => void {
     if (decorationMount.references > 0) return;
 
     cancelPendingDecorationMount();
+    decorationMount.repositoryLink?.remove();
+    decorationMount.repositoryLink = null;
     decorationMount.style?.remove();
     decorationMount.style = null;
     if (typeof document !== 'undefined') document.body?.classList.remove(MARKER_CLASS);
