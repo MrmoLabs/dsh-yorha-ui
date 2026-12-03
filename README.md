@@ -51,7 +51,7 @@ npx.cmd --yes @deepseek-ai/dsh@latest plugin --profile web add -w dsh-yorha-ui
 
 ### Install from source
 
-The npm commands above install the latest published release. Build the current source to try the startup transition and interface changes shown here.
+The full-window startup transition is available starting with `v0.2.0`. Build from source to try the latest changes on `main`.
 
 ```powershell
 git clone https://github.com/MrmoLabs/dsh-yorha-ui.git

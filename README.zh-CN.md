@@ -51,7 +51,7 @@ npx.cmd --yes @deepseek-ai/dsh@latest plugin --profile web add -w dsh-yorha-ui
 
 ### 从当前源码安装
 
-上面的 npm 命令安装最近一次正式发布。预览本文中的开屏和界面改动时，请构建当前源码。
+全窗开屏从 `v0.2.0` 起提供。要试用 `main` 上的最新改动，可从源码构建。
 
 ```powershell
 git clone https://github.com/MrmoLabs/dsh-yorha-ui.git
