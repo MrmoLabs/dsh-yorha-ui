@@ -15,6 +15,14 @@
 
 截图来自当前源码构建，在 DSH `0.2.2-rc.5` 中以本地模拟模型验收。[深色](docs/screenshots/yorha-web-dark.png) · [窄窗口](docs/screenshots/yorha-web-narrow.png) · [Windows Desktop](docs/screenshots/yorha-desktop-light.png) · [等待审批](docs/screenshots/yorha-web-approval.png) · [审批流程录屏](docs/screenshots/yorha-web-approval.webm)
 
+### 全窗开屏转场
+
+![浅色与深色的 YoRHa 开屏转场对照](docs/previews/yorha-startup.gif)
+
+左侧是浅色，右侧是深色。演示将当前开屏渲染器与实测工作区截图合成。DSH 工作区就绪后，黑白方块沿不规则斜线从左向右扫过，开屏原画的文字与网格随方片一起位移、缩小并消散，逐步揭开工作区。完整播放约 4.8 秒。
+
+开屏跟随 DSH 的浅色、深色或系统外观。浅色开屏用比工作区更亮的沙色，深色用与工作区有明暗差的炭灰色，方便看清扫线和碎片。按 Esc 或开启系统的「减少动态效果」可跳过。开屏在客户端启动时播放，应用内热启用主题会保留当前工作区。
+
 ## 特性
 
 - 侧栏和空会话共用原创几何标记。空会话使用双分隔线和 32 px 网格，适配浅色、深色与窄窗口
@@ -43,6 +51,8 @@ npx.cmd --yes @deepseek-ai/dsh@latest plugin --profile web add -w dsh-yorha-ui
 
 ### 从当前源码安装
 
+上面的 npm 命令安装最近一次正式发布。预览本文中的开屏和界面改动时，请构建当前源码。
+
 ```powershell
 git clone https://github.com/MrmoLabs/dsh-yorha-ui.git
 cd dsh-yorha-ui
@@ -52,6 +62,15 @@ dsh plugin --profile web add -w .
 ```
 
 安装完成后重启 DSH Web，并刷新 `http://127.0.0.1:3080`。
+
+Windows Desktop 使用 `desktop` profile。在仓库根目录完成构建后，用以下命令打包并安装本地构建。
+
+```powershell
+$archiveName = npm.cmd pack --ignore-scripts
+dsh plugin --profile desktop add -w (Join-Path (Get-Location) $archiveName)
+```
+
+如果没有全局 `dsh` 命令，使用 Desktop 安装目录下的 `resources/runtime/cli/bin/dsh.cmd`。保留本地归档，完整退出并重新打开 Desktop 即可查看开屏。
 
 ## 更新与卸载
 
@@ -107,7 +126,7 @@ node scripts/serve-motion-preview.mjs
 
 `docs/yorha-ui-preview.svg` 是早期的结构示意，`docs/motion-preview.html` 用于独立演示侧栏动效。[详细设计与验收方案](docs/yorha-ui-optimization-plan.zh-CN.md)
 
-`src/client.ts` 是当前主题实现。`src/prompt`、`src/tools`、`src/templates`、`src/theme/tokens.css` 和 `src/types.ts` 是早期 agent-facing 插件草稿，不进入当前构建，仅保留为设计参考。
+`src/client.ts` 提供主题、品牌和会话状态，`src/startup.ts` 绘制开屏与方块转场。`src/prompt`、`src/tools`、`src/templates`、`src/theme/tokens.css` 和 `src/types.ts` 是早期 agent-facing 插件草稿，不进入当前构建，仅保留为设计参考。
 
 ## 声明
 

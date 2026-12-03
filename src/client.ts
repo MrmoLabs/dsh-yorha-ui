@@ -8,8 +8,8 @@
  * IMPORTANT: the DSH client loader executes this file as a classic script
  * inside a shared combo bundle. The served file must therefore be a single
  * self-registering unit — the build wraps the compiled CommonJS output in
- * `window.__ModuleLoader__.load({ id, factory })`. Palette, CSS and logic
- * live in this file. Optional slot components use the host's React runtime.
+ * `window.__ModuleLoader__.load({ id, factory })`. The build embeds the
+ * startup scene. Optional slot components use the host's React runtime.
  *
  * What the plugin does:
  *  1. Stacks the YoRHa alias-token layer through the `theme` service. The
@@ -20,6 +20,8 @@
  *  2. Mounts the strict-geometry stylesheet (radius 0 / no shadows / mono
  *     data fonts) under a marker class while this plugin is mounted.
  */
+
+import { mountStartup } from './startup.js';
 
 export type TokenPair = { light: string; dark: string };
 export type TokenOverrides = Record<string, TokenPair>;
@@ -816,6 +818,8 @@ function acquireDecorations(): () => void {
 }
 
 export function apply(ctx: ClientCtx): void {
+  ctx.effect(mountStartup, 'dsh-yorha-ui: startup transition');
+
   // 1. Color / typography / elevation layer through the theme registry.
   ctx.effect(
     () => ctx.theme.overrideTokens('yorha-palette', YORHA_TOKENS),

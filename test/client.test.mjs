@@ -20,6 +20,8 @@ class FakeClassList {
 }
 
 class FakeElement {
+  #attributes = new Map();
+
   constructor(tagName) {
     this.tagName = tagName.toUpperCase();
     this.children = [];
@@ -32,6 +34,18 @@ class FakeElement {
     child.parentNode = this;
     this.children.push(child);
     return child;
+  }
+
+  setAttribute(name, value) {
+    this.#attributes.set(name, value);
+  }
+
+  getAttribute(name) {
+    return this.#attributes.get(name) ?? null;
+  }
+
+  hasAttribute(name) {
+    return this.#attributes.has(name);
   }
 
   remove() {
@@ -79,7 +93,7 @@ class FakeMutationObserver {
   }
 }
 
-async function loadClient(document = new FakeDocument(), require = () => assert.fail('theme alone needs no runtime modules')) {
+async function loadClient(document = new FakeDocument(), require = () => assert.fail('theme alone needs no runtime modules'), browser = {}) {
   FakeMutationObserver.instances = [];
   const source = await readFile(new URL('../dist/client.js', import.meta.url), 'utf8');
   let registration;
@@ -87,6 +101,7 @@ async function loadClient(document = new FakeDocument(), require = () => assert.
     document,
     MutationObserver: FakeMutationObserver,
     window: {
+      ...browser,
       __ModuleLoader__: {
         load(value) {
           registration = value;
@@ -99,6 +114,128 @@ async function loadClient(document = new FakeDocument(), require = () => assert.
   assert.ok(registration, 'client bundle must self-register');
   return { client: registration.factory(require), document, registration };
 }
+
+test('startup follows the host theme, completes the full sweep, and does not replay when reapplied', async () => {
+  const document = new FakeDocument();
+  const rootAttributes = new Set();
+  const windowListeners = new Map();
+  const motionListeners = new Map();
+  const systemThemeListeners = new Map();
+  let shell;
+  let now = 0;
+  let nextFrame;
+  let watchdog;
+  let fragmentDraws = 0;
+  let openingPaper;
+  const root = {
+    hasAttribute: name => rootAttributes.has(name),
+    setAttribute: name => rootAttributes.add(name),
+    querySelector(selector) {
+      if (selector === ':scope > [data-dsh-boot]') return shell ? null : {};
+      assert.equal(selector, '[data-shell-overlay]');
+      return shell;
+    },
+  };
+  document.getElementById = () => root;
+  document.body.append = child => document.body.appendChild(child);
+  const createElement = document.createElement.bind(document);
+  document.createElement = (tagName) => {
+    const element = createElement(tagName);
+    if (tagName !== 'canvas') return element;
+    const methods = ['fillRect', 'fillText', 'beginPath', 'moveTo', 'lineTo',
+      'closePath', 'fill', 'stroke', 'drawImage', 'clearRect'];
+    const canvasContext = Object.fromEntries(methods.map(name => [name, () => {}]));
+    canvasContext.fillRect = (x, y, width, height) => {
+      if (x === 0 && y === 0 && width === 320 && height === 220) openingPaper = canvasContext.fillStyle;
+    };
+    canvasContext.drawImage = (...args) => {
+      if (args.length === 9 && (args[3] !== args[7] || args[4] !== args[8])) fragmentDraws++;
+    };
+    return Object.assign(element, { style: {}, setAttribute() {}, getContext: () => canvasContext });
+  };
+  const media = {
+    matches: true,
+    addEventListener: (name, listener) => motionListeners.set(name, listener),
+    removeEventListener: name => motionListeners.delete(name),
+  };
+  const systemTheme = {
+    matches: true,
+    addEventListener: (name, listener) => systemThemeListeners.set(name, listener),
+    removeEventListener: name => systemThemeListeners.delete(name),
+  };
+  document.documentElement.setAttribute('data-ds-theme-source', 'light');
+  const { client } = await loadClient(document, undefined, {
+    matchMedia: query => query === '(prefers-color-scheme: dark)' ? systemTheme : media,
+    navigator: { language: 'zh-CN' },
+    innerWidth: 320,
+    innerHeight: 220,
+    performance: { now: () => now },
+    requestAnimationFrame(callback) { nextFrame = callback; return 1; },
+    cancelAnimationFrame() { nextFrame = undefined; },
+    setTimeout(callback, delay) { watchdog = { callback, delay }; return 2; },
+    clearTimeout() { watchdog = undefined; },
+    addEventListener: (name, listener) => windowListeners.set(name, listener),
+    removeEventListener: name => windowListeners.delete(name),
+  });
+
+  const reduced = applyClient(client);
+  assert.equal(document.body.children.length, 0);
+  assert.equal(rootAttributes.size, 0);
+  decorationCleanup(reduced.effects)();
+  media.matches = false;
+  const first = applyClient(client);
+  const [canvas] = document.body.children;
+  const [observer, themeObserver] = FakeMutationObserver.instances;
+  assert.equal(canvas.dataset.yorhaStartup, 'waiting');
+  assert.equal(openingPaper, '#e8e2d1');
+  assert.match(canvas.style.cssText, /pointer-events:none/);
+  assert.equal(typeof watchdog.callback, 'function');
+  assert.equal(watchdog.delay, 4000);
+  assert.equal(nextFrame, undefined);
+
+  systemTheme.matches = false;
+  document.documentElement.setAttribute('data-ds-theme-source', 'dark');
+  themeObserver.callback();
+  assert.equal(openingPaper, '#38342c');
+
+  document.documentElement.setAttribute('data-ds-theme-source', 'system');
+  themeObserver.callback();
+  assert.equal(openingPaper, '#e8e2d1');
+  systemTheme.matches = true;
+  systemThemeListeners.get('change')();
+  assert.equal(openingPaper, '#38342c');
+
+  shell = {};
+  observer.callback();
+  nextFrame();
+  assert.equal(canvas.dataset.yorhaStartup, 'playing');
+  assert(watchdog.delay > 4800);
+  assert.equal(observer.disconnected, true);
+
+  now = 2400;
+  nextFrame();
+  assert.equal(document.body.children[0], canvas);
+  assert(fragmentDraws > 0);
+  document.documentElement.setAttribute('data-ds-theme-source', 'light');
+  themeObserver.callback();
+  assert.equal(openingPaper, '#e8e2d1');
+  assert.equal(canvas.dataset.yorhaStartup, 'playing');
+
+  now = 4799;
+  nextFrame();
+  assert.equal(document.body.children[0], canvas);
+
+  now = 4800;
+  nextFrame();
+  assert.equal(document.body.children.length, 0);
+  assert.equal(themeObserver.disconnected, true);
+  assert.equal(windowListeners.size + motionListeners.size + systemThemeListeners.size + document.listeners.size, 0);
+  assert.equal(nextFrame, undefined);
+  assert.equal(watchdog, undefined);
+  const reloaded = applyClient(client);
+  assert.equal(document.body.children.length, 0);
+  for (const effect of [...first.effects, ...reloaded.effects]) effect.cleanup?.();
+});
 
 function applyClient(client, extra = {}) {
   const effects = [];

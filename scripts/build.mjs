@@ -5,8 +5,8 @@
  * file that calls `window.__ModuleLoader__.load({ id, factory })`. Only the
  * host's shared React module may be loaded through the factory. The DSH
  * Web client loader runs these as classic scripts inside shared combo
- * bundles. `src/client.ts` is therefore self-contained and is
- * compiled to CommonJS (`tsconfig.client.json`), then wrapped with the same
+ * bundles. The client source and its startup scene are compiled to CommonJS
+ * (`tsconfig.client.json`), then combined and wrapped with the same
  * preamble/footer the reference plugin `dsh-mermaid` and the built-in client
  * modules use.
  *
@@ -44,14 +44,18 @@ runTsc('tsconfig.client.json');
 
 await mkdir('dist', { recursive: true });
 const raw = await readFile(join(root, '.build', 'client', 'client.js'), 'utf8');
-const code = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+const startup = await readFile(join(root, '.build', 'client', 'startup.js'), 'utf8');
+const clientCode = raw.replace('require("./startup.js")', 'startupModule');
+if (clientCode === raw) throw new Error('expected one startup scene module in the browser entry');
+const combined = 'const startupModule=(exports=>{\n' + startup + '\nreturn exports;})({});\n' + clientCode;
+const code = combined.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 const ownCode = code.replace(/\brequire\((['"])react\1\)/g, '');
 if (/\bimport\b|\brequire\s*\(/.test(ownCode)) {
   throw new Error('client bundle may only load the host React runtime');
 }
 const banner = `window.__ModuleLoader__.load({id:"${NAME}",factory:(require)=>{var module={exports:{}};var exports=module.exports;`;
 const footer = 'return module.exports;}});';
-await writeFile(join(root, 'dist', 'client.js'), banner + raw + footer, 'utf8');
+await writeFile(join(root, 'dist', 'client.js'), banner + combined + footer, 'utf8');
 await rm(join(root, '.build'), { recursive: true, force: true });
 
 const client = await readFile(join(root, 'dist', 'client.js'), 'utf8');

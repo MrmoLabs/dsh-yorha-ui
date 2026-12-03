@@ -15,6 +15,14 @@ Sand, charcoal, double rules, and amber status markers carry the theme from a bl
 
 Captured from the current source build in DSH `0.2.2-rc.5` with a local test model. [Dark mode](docs/screenshots/yorha-web-dark.png) · [Narrow window](docs/screenshots/yorha-web-narrow.png) · [Windows Desktop](docs/screenshots/yorha-desktop-light.png) · [Awaiting approval](docs/screenshots/yorha-web-approval.png) · [Approval walkthrough](docs/screenshots/yorha-web-approval.webm)
 
+### Full-window startup transition
+
+![YoRHa startup transition in light and dark mode](docs/previews/yorha-startup.gif)
+
+Light mode is on the left and dark mode is on the right. The preview composites the current startup renderer over captured workspace screens. Once the DSH workspace is ready, an irregular band of light and dark squares sweeps from left to right. Tiles carry the opening scene's text and grid as they drift, shrink, and dissolve, revealing the workspace over about 4.8 seconds.
+
+The opening follows DSH's light, dark, or system appearance, using lighter sand or a distinct charcoal tone to keep the sweep and fragments visible against the workspace. Press Esc or enable system reduced motion to skip the animation. It runs at client startup. Enabling the theme in an open client keeps the workspace on screen.
+
 ## Features
 
 - An original geometric mark shared by the sidebar and blank session, with a double rule and a 32 px grid on the home screen
@@ -43,6 +51,8 @@ npx.cmd --yes @deepseek-ai/dsh@latest plugin --profile web add -w dsh-yorha-ui
 
 ### Install from source
 
+The npm commands above install the latest published release. Build the current source to try the startup transition and interface changes shown here.
+
 ```powershell
 git clone https://github.com/MrmoLabs/dsh-yorha-ui.git
 cd dsh-yorha-ui
@@ -52,6 +62,15 @@ dsh plugin --profile web add -w .
 ```
 
 Restart DSH Web after installation, then refresh `http://127.0.0.1:3080`.
+
+Windows Desktop uses the `desktop` profile. After building from the repository root, use these commands to pack and install the local build.
+
+```powershell
+$archiveName = npm.cmd pack --ignore-scripts
+dsh plugin --profile desktop add -w (Join-Path (Get-Location) $archiveName)
+```
+
+If `dsh` is unavailable globally, use `resources/runtime/cli/bin/dsh.cmd` from the Desktop installation folder. Keep the local archive in place, then fully quit and reopen Desktop to see the transition.
 
 ## Update and uninstall
 
@@ -107,7 +126,7 @@ The repository contains two GitHub Actions workflows:
 
 `docs/yorha-ui-preview.svg` is an earlier structural mockup. `docs/motion-preview.html` demonstrates the sidebar feedback in isolation. [Design and acceptance plan (Chinese)](docs/yorha-ui-optimization-plan.zh-CN.md)
 
-`src/client.ts` contains the current theme implementation. `src/prompt`, `src/tools`, `src/templates`, `src/theme/tokens.css`, and `src/types.ts` are early agent-facing plugin drafts. They are retained as design references and are not included in the current build.
+`src/client.ts` handles the theme, branding, and session status. `src/startup.ts` renders the opening scene and tile transition. `src/prompt`, `src/tools`, `src/templates`, `src/theme/tokens.css`, and `src/types.ts` are early agent-facing plugin drafts. They are retained as design references and are not included in the current build.
 
 ## Disclaimer
 

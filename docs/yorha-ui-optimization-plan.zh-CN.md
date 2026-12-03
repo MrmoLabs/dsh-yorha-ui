@@ -224,3 +224,11 @@ YoRHa                         YoRHa 战术终端
 | 本地构建与打包 | TypeScript 类型检查、4 项单测、YoRHa 样式校验、npm 包文件清单及 Windows 配置 UTF-8 无 BOM |
 
 端到端使用真实 DSH 与隔离 profile，模型请求发往本机模拟服务。审批对象是只输出文本的测试命令。实机素材覆盖 [Web 浅色](screenshots/yorha-web-light.png)、[Web 深色](screenshots/yorha-web-dark.png)、[窄窗口](screenshots/yorha-web-narrow.png)、[Windows Desktop](screenshots/yorha-desktop-light.png) 和 [审批录屏](screenshots/yorha-web-approval.webm)。第三方插件组合与其他 DSH 版本按验收矩阵扩展。桌面安装层维持专项评估范围。
+
+### 客户端全窗开屏
+
+插件在 DSH 客户端启动时绘制全窗开屏，从工作区外壳就绪开始计时。随后由不规则斜向边界向右扫过，持续 4.8 秒。开屏以中小方片为主，夹少量大块。方片取样自开屏的文字、网格和分隔线，脱离后漂移、缩小并淡出，部分大块继续分裂。扫线中的少量高对比方块标记边界，透明区域逐步露出真实工作区。
+
+开屏读取 DSH 已选的浅色、深色或系统外观。浅色开屏使用比工作区明亮的沙色，深色开屏使用较亮的炭灰色。开屏与工作区之间保留明暗差，便于识别碎片。播放途中变化的主题会更新开屏及碎片配色，并沿当前播放位置继续扫过。
+
+按 Esc、开启减少动态、客户端进入隐藏状态、播放期间调整窗口大小或停用插件时，转场会结束并移除画布。插件只在客户端启动时播放一次。验证包括 Web 与 Windows Desktop 的加载和交接，以及对当前构建的深浅色、跟随系统、中途切换主题和播放时长检查。[开屏源码](../src/startup.ts) · [深浅色动画对照](previews/yorha-startup.gif)
