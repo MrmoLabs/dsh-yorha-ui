@@ -11,17 +11,25 @@
 
 从空会话到工具审批，用沙色、炭黑、双分隔线和琥珀状态标记统一工作界面。工作区、输入、发送、停止与审批继续使用 DSH 原生控件。
 
-![YoRHa 战术终端浅色界面](docs/screenshots/yorha-web-light.png)
+## 界面预览
 
-截图来自当前源码构建，在 DSH `0.2.2-rc.5` 中以本地模拟模型验收。[深色](docs/screenshots/yorha-web-dark.png) · [窄窗口](docs/screenshots/yorha-web-narrow.png) · [Windows Desktop](docs/screenshots/yorha-desktop-light.png) · [等待审批](docs/screenshots/yorha-web-approval.png) · [审批流程录屏](docs/screenshots/yorha-web-approval.webm)
+![浅色工作区，背景是淡虚线网格，输入区周围有局部定位线](docs/screenshots/yorha-web-light.png)
+
+截图来自当前源码构建，在隔离的 DSH Web 和 Windows Desktop 会话中实拍。审批示例使用本地模拟模型。 [深色](docs/screenshots/yorha-web-dark.png) · [窄窗口](docs/screenshots/yorha-web-narrow.png) · [Windows Desktop](docs/screenshots/yorha-desktop-light.png) · [等待审批](docs/screenshots/yorha-web-approval.png) · [审批流程录屏](docs/screenshots/yorha-web-approval.webm)
 
 ### 全窗开屏转场
 
-![浅色与深色的 YoRHa 开屏转场对照](docs/previews/yorha-startup.gif)
+![随机开屏对照，左侧为浅色的支援机待机，右侧为深色的轨道联络](docs/previews/yorha-startup.gif)
 
-上图是浅色与深色的转场示例。`main` 上的源码版在启动时随机选用「支援机待机」或「轨道联络」。DSH 工作区就绪后，黑白方块沿不规则斜线从左向右扫过，主体和文字随方片一起位移、缩小并消散，逐步揭开工作区。完整播放约 4.8 秒。
+源码版在启动时随机选用 **支援机待机** 或 **轨道联络**。预览左边是浅色的支援机待机，右边是深色的轨道联络。DSH 工作区就绪后，开屏原画沿斜向扫线拆成方块。方块在约 4.8 秒内位移、缩小并消散，逐步露出工作区。
 
-开屏跟随 DSH 的浅色、深色或系统外观。浅色开屏用比工作区更亮的沙色，深色用与工作区有明暗差的炭灰色，方便看清扫线和碎片。按 Esc 或开启系统的「减少动态效果」可跳过。开屏在客户端启动时播放，应用内热启用主题会保留当前工作区。
+两款开屏都跟随 DSH 的浅色、深色或系统外观。按 Esc 或开启「减少动态效果」可跳过。
+
+### 藏图扫描
+
+![藏图扫描结算画面，显示已发现的像素图标、本轮耗时和两条档案](docs/screenshots/yorha-web-scan.png)
+
+在空会话中，点击欢迎区右侧的小定位标记开始一轮，再点击页面空白处扫描。找到的像素图标会一直留在画面上，直到开启下一轮。找齐后可查看本轮用时、相同目标数的最快成绩和两条解锁的档案。
 
 ## 特性
 
@@ -30,7 +38,6 @@
 - 项目导轨和反色选中区分工作区与当前会话。状态标记和键盘焦点在浅色、深色及反色背景分别配色
 - 工具、审批和错误用细边线区分。模型名称、用户消息和失败原因仍由宿主显示
 - 展开项目和选中会话的单次反馈尊重「减少动态效果」。主题运行所需样式随包提供
-- 源码版空会话带有藏图扫描彩蛋。点击欢迎区的小定位标记开始，在空白处点击扫描并找齐随机藏起的像素图标，结算时显示耗时
 
 品牌和会话状态依赖宿主提供的客户端槽位，槽位或状态接口缺失时仍可使用基础主题。
 
@@ -52,7 +59,7 @@ npx.cmd --yes @deepseek-ai/dsh@latest plugin --profile web add -w dsh-yorha-ui
 
 ### 从当前源码安装
 
-全窗开屏从 `v0.2.0` 起提供。要试用 `main` 上的最新改动，可从源码构建。
+`v0.2.0` 引入全窗开屏。要体验上方的随机开屏和藏图扫描，可从 `main` 分支构建。
 
 ```powershell
 git clone https://github.com/MrmoLabs/dsh-yorha-ui.git
@@ -127,7 +134,7 @@ node scripts/serve-motion-preview.mjs
 
 `docs/yorha-ui-preview.svg` 是早期的结构示意，`docs/motion-preview.html` 用于独立演示侧栏动效。[详细设计与验收方案](docs/yorha-ui-optimization-plan.zh-CN.md)
 
-`src/client.ts` 提供主题、品牌和会话状态，`src/startup.ts` 绘制开屏与方块转场。`src/prompt`、`src/tools`、`src/templates`、`src/theme/tokens.css` 和 `src/types.ts` 是早期 agent-facing 插件草稿，不进入当前构建，仅保留为设计参考。
+`src/client.ts` 提供主题、品牌和会话状态，`src/workspace-decoration.ts` 绘制工作区网格和局部定位线，`src/startup.ts` 绘制开屏与方块转场，`src/home-scan.ts` 实现藏图扫描。`src/prompt`、`src/tools`、`src/templates`、`src/theme/tokens.css` 和 `src/types.ts` 保留早期面向代理的设计供参考。
 
 ## 声明
 
