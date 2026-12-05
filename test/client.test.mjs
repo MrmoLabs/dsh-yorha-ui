@@ -100,6 +100,7 @@ async function loadClient(document = new FakeDocument(), require = () => assert.
   const context = {
     document,
     MutationObserver: FakeMutationObserver,
+    Math: Object.assign(Object.create(Math), { random: browser.random ?? Math.random }),
     window: {
       ...browser,
       __ModuleLoader__: {
@@ -115,7 +116,7 @@ async function loadClient(document = new FakeDocument(), require = () => assert.
   return { client: registration.factory(require), document, registration };
 }
 
-test('startup follows the host theme, completes the full sweep, and does not replay when reapplied', async () => {
+async function verifyStartup(random, expectedScene, language, status) {
   const document = new FakeDocument();
   const rootAttributes = new Set();
   const windowListeners = new Map();
@@ -127,6 +128,9 @@ test('startup follows the host theme, completes the full sweep, and does not rep
   let watchdog;
   let fragmentDraws = 0;
   let openingPaper;
+  let scene;
+  let openingText = [];
+  let selections = 0;
   const root = {
     hasAttribute: name => rootAttributes.has(name),
     setAttribute: name => rootAttributes.add(name),
@@ -143,11 +147,19 @@ test('startup follows the host theme, completes the full sweep, and does not rep
     const element = createElement(tagName);
     if (tagName !== 'canvas') return element;
     const methods = ['fillRect', 'fillText', 'beginPath', 'moveTo', 'lineTo',
-      'closePath', 'fill', 'stroke', 'drawImage', 'clearRect', 'setLineDash'];
+      'closePath', 'fill', 'stroke', 'drawImage', 'clearRect', 'setLineDash',
+      'save', 'restore', 'clip', 'arc', 'ellipse'];
     const canvasContext = Object.fromEntries(methods.map(name => [name, () => {}]));
     canvasContext.fillRect = (x, y, width, height) => {
-      if (x === 0 && y === 0 && width === 320 && height === 220) openingPaper = canvasContext.fillStyle;
+      if (x === 0 && y === 0 && width === 320 && height === 220) {
+        openingPaper = canvasContext.fillStyle;
+        openingText = [];
+        scene = undefined;
+      }
+      if (['#35322c', '#908574'].includes(canvasContext.fillStyle)) scene = 'support';
     };
+    canvasContext.ellipse = () => { scene = 'orbit'; };
+    canvasContext.fillText = value => { openingText.push(value); };
     canvasContext.drawImage = (...args) => {
       if (args.length === 9 && (args[3] !== args[7] || args[4] !== args[8])) fragmentDraws++;
     };
@@ -165,8 +177,9 @@ test('startup follows the host theme, completes the full sweep, and does not rep
   };
   document.documentElement.setAttribute('data-ds-theme-source', 'light');
   const { client } = await loadClient(document, undefined, {
+    random() { selections++; return random; },
     matchMedia: query => query === '(prefers-color-scheme: dark)' ? systemTheme : media,
-    navigator: { language: 'zh-CN' },
+    navigator: { language },
     innerWidth: 320,
     innerHeight: 220,
     performance: { now: () => now },
@@ -181,13 +194,16 @@ test('startup follows the host theme, completes the full sweep, and does not rep
   const reduced = applyClient(client);
   assert.equal(document.body.children.some(child => child.tagName === 'CANVAS'), false);
   assert.equal(rootAttributes.size, 0);
+  assert.equal(selections, 0);
   decorationCleanup(reduced.effects)();
   media.matches = false;
   const first = applyClient(client);
   const [canvas] = document.body.children;
   const [observer, themeObserver] = FakeMutationObserver.instances;
   assert.equal(canvas.dataset.yorhaStartup, 'waiting');
-  assert.equal(openingPaper, '#e8e2d1');
+  assert.equal(openingPaper, '#e6e0d0');
+  assert.equal(scene, expectedScene);
+  assert.deepEqual(openingText, ['YoRHa', status]);
   assert.match(canvas.style.cssText, /pointer-events:none/);
   assert.equal(typeof watchdog.callback, 'function');
   assert.equal(watchdog.delay, 4000);
@@ -196,14 +212,18 @@ test('startup follows the host theme, completes the full sweep, and does not rep
   systemTheme.matches = false;
   document.documentElement.setAttribute('data-ds-theme-source', 'dark');
   themeObserver.callback();
-  assert.equal(openingPaper, '#38342c');
+  assert.equal(openingPaper, '#2d2a24');
+  assert.equal(scene, expectedScene);
 
   document.documentElement.setAttribute('data-ds-theme-source', 'system');
   themeObserver.callback();
-  assert.equal(openingPaper, '#e8e2d1');
+  assert.equal(openingPaper, '#e6e0d0');
   systemTheme.matches = true;
   systemThemeListeners.get('change')();
-  assert.equal(openingPaper, '#38342c');
+  assert.equal(openingPaper, '#2d2a24');
+  assert.equal(scene, expectedScene);
+  windowListeners.get('resize')();
+  assert.equal(scene, expectedScene);
 
   shell = {};
   observer.callback();
@@ -218,7 +238,8 @@ test('startup follows the host theme, completes the full sweep, and does not rep
   assert(fragmentDraws > 0);
   document.documentElement.setAttribute('data-ds-theme-source', 'light');
   themeObserver.callback();
-  assert.equal(openingPaper, '#e8e2d1');
+  assert.equal(openingPaper, '#e6e0d0');
+  assert.equal(scene, expectedScene);
   assert.equal(canvas.dataset.yorhaStartup, 'playing');
 
   now = 4799;
@@ -234,7 +255,13 @@ test('startup follows the host theme, completes the full sweep, and does not rep
   assert.equal(watchdog, undefined);
   const reloaded = applyClient(client);
   assert.equal(document.body.children.some(child => child.tagName === 'CANVAS'), false);
+  assert.equal(selections, 1);
   for (const effect of [...first.effects, ...reloaded.effects]) effect.cleanup?.();
+}
+
+test('startup selects one scene per load, follows the theme, and completes the full sweep', async (t) => {
+  await t.test('support unit', () => verifyStartup(.49, 'support', 'zh-CN', '正在准备工作区'));
+  await t.test('orbital link', () => verifyStartup(.50, 'orbit', 'en', 'Preparing workspace'));
 });
 
 function applyClient(client, extra = {}) {
@@ -368,7 +395,15 @@ test('optional presentation contributes a localized hero and reads the bound ses
       });
     },
   });
-  assert.equal(registrations.size, 4);
+  assert.equal(registrations.size, 5);
+  const frame = registrations.get('conversation.hero.frame');
+  const content = { type: 'composer' };
+  assert.deepEqual(frame({ hero: false, children: content }).children, [null, null, content]);
+  const [scan, game, wrappedContent] = frame({ hero: true, children: content }).children;
+  assert.equal(scan.type, 'canvas');
+  assert.equal(scan.props['aria-hidden'], true);
+  assert.equal(game.props.className, 'yorha-scan-game');
+  assert.equal(wrappedContent, content);
   const t = key => dictionaries.zh[key];
   const hero = registrations.get('conversation.hero.brand.mark')({ t });
   assert.equal(hero.children[1].children[0], 'YoRHa 战术终端');

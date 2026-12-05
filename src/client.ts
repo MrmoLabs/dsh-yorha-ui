@@ -23,6 +23,7 @@
 
 import { mountStartup } from './startup.js';
 import { conversationGridCss, mountRegistrationMarks } from './workspace-decoration.js';
+import { mountHomeScan } from './home-scan.js';
 
 export type TokenPair = { light: string; dark: string };
 export type TokenOverrides = Record<string, TokenPair>;
@@ -238,6 +239,153 @@ body.dsh-plugin-yorha [data-conversation-scroll] {
 
 body.dsh-plugin-yorha[data-ds-dark-theme] [data-conversation-scroll] {
   --yorha-registration-layer: var(--yorha-registration-dark, none);
+}
+
+body.dsh-plugin-yorha .yorha-hero-frame {
+  display: contents;
+}
+
+body.dsh-plugin-yorha .yorha-hacking-scan {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+body.dsh-plugin-yorha .yorha-hacking-scan[data-yorha-hacking-scan="playing"] {
+  visibility: visible;
+}
+
+body.dsh-plugin-yorha [data-conversation-content]:has([data-yorha-hacking-scan]) [data-home-whale] {
+  display: none !important;
+}
+
+body.dsh-plugin-yorha .yorha-scan-game {
+  display: contents;
+}
+
+body.dsh-plugin-yorha .yorha-search-board {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+body.dsh-plugin-yorha .yorha-search-hud {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  color: var(--yorha-ink);
+  font: 11px/1.4 ${CODE_FONT};
+}
+
+body.dsh-plugin-yorha .yorha-search-report {
+  position: absolute;
+  inset: calc(50% + 6px) calc(100% + 4px) auto auto;
+  width: max-content;
+  max-width: min(320px, var(--yorha-search-report-width, 320px));
+  pointer-events: none;
+  text-align: right;
+}
+
+body.dsh-plugin-yorha .yorha-search-records:not([hidden]) {
+  display: grid;
+  gap: 2px;
+  padding: 3px 0 0;
+  margin: 3px 0 0;
+  border-top: 1px solid var(--yorha-ink-soft);
+  list-style: none;
+  font: 11px/1.35 ${UI_FONT};
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger {
+  position: relative;
+  display: block;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  color: inherit;
+  background: linear-gradient(currentColor, currentColor) center / 3px 3px no-repeat;
+  opacity: .68;
+  cursor: pointer;
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger::before,
+body.dsh-plugin-yorha .yorha-search-trigger::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  pointer-events: none;
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger::before {
+  left: calc(50% - 7px);
+  top: calc(50% - 7px);
+  border-top: 1px solid currentColor;
+  border-left: 1px solid currentColor;
+  --yorha-archive-shift: 2px;
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger::after {
+  right: calc(50% - 7px);
+  bottom: calc(50% - 7px);
+  border-bottom: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  --yorha-archive-shift: -2px;
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger:is(:hover, :focus-visible),
+body.dsh-plugin-yorha [data-yorha-search="playing"] .yorha-search-trigger,
+body.dsh-plugin-yorha [data-yorha-search="finished"] .yorha-search-trigger {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.dsh-plugin-yorha [data-yorha-search="finished"] .yorha-search-trigger::before,
+  body.dsh-plugin-yorha [data-yorha-search="finished"] .yorha-search-trigger::after {
+    animation: yorha-archive-confirm 144ms steps(2, end);
+  }
+
+  @keyframes yorha-archive-confirm {
+    50% { transform: translate(var(--yorha-archive-shift), var(--yorha-archive-shift)); }
+  }
+}
+
+@media (max-width: 700px) {
+  body.dsh-plugin-yorha .yorha-search-report {
+    inset: calc(50% + 25px) 0 auto auto;
+  }
+
+  body.dsh-plugin-yorha .yorha-search-report output {
+    display: block;
+    font-size: 10px;
+    line-height: 13px;
+  }
+
+  body.dsh-plugin-yorha .yorha-search-records:not([hidden]) {
+    gap: 0;
+    margin-top: 1px;
+    padding-top: 1px;
+    line-height: 1.25;
+  }
+}
+
+@media (pointer: coarse) {
+  body.dsh-plugin-yorha .yorha-search-trigger { min-width: 44px; min-height: 44px; }
+}
+
+@media print {
+  body.dsh-plugin-yorha :is(.yorha-search-board, .yorha-search-hud) { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  body.dsh-plugin-yorha .yorha-hacking-scan {
+    display: none !important;
+  }
 }
 
 body.dsh-plugin-yorha .dsh-yorha-repository-link {
@@ -750,6 +898,17 @@ function registerPresentation(ctx: PresentationCtx): void {
       h('span', { ref: heading, className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, t('heading')),
       h('span', { className: 'yorha-hero-help' }, t('inputHelp')));
   }
+  function HeroFrame({ hero, children }: { hero: boolean; children: unknown }) {
+    const frame = react.useRef<HTMLDivElement | null>(null);
+    const canvas = react.useRef<HTMLCanvasElement | null>(null);
+    react.useEffect(() => {
+      if (hero && frame.current && canvas.current) return mountHomeScan(frame.current, canvas.current);
+    }, [hero]);
+    return h('div', { ref: frame, className: 'yorha-hero-frame' },
+      hero ? h('canvas', { ref: canvas, className: 'yorha-hacking-scan', 'aria-hidden': true }) : null,
+      hero ? h('div', { className: 'yorha-scan-game' }) : null,
+      children);
+  }
   function SessionStatus({ sessionId, useSessionStatus, t }: Required<StatusSlotProps>) {
     const label = useSessionStatus(snapshot => statusLabel(snapshot.get(sessionId)));
     return h('span', { className: 'yorha-session-status', role: 'status' }, label === undefined ? null : t(label));
@@ -768,6 +927,9 @@ function registerPresentation(ctx: PresentationCtx): void {
   slots.inject('conversation.hero.brand.mark', () => slots.register({
     name: 'conversation.hero.brand.mark', priority: brandPriority, locale: UI_LOCALE,
   }, Hero));
+  slots.inject('conversation.hero.frame', () => slots.register({
+    name: 'conversation.hero.frame', id: 'yorha-hacking-scan',
+  }, HeroFrame));
   slots.inject('conversation.session.header.utilities', () => slots.register({
     name: 'conversation.session.header.utilities', id: 'dsh-yorha-ui-status', order: -10, locale: UI_LOCALE,
   }, Status));

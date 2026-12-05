@@ -1,7 +1,27 @@
-window.__ModuleLoader__.load({id:"dsh-yorha-ui",factory:(require)=>{var module={exports:{}};var exports=module.exports;const startupModule=(exports=>{
+window.__ModuleLoader__.load({id:"dsh-yorha-ui",factory:(require)=>{var module={exports:{}};var exports=module.exports;const pixelSpritesModule=(exports=>{
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.SUPPORT_RUNS = exports.SPRITE_PALETTES = void 0;
+exports.SPRITE_PALETTES = {
+    light: { k: '#35322c', a: '#bcb49e', b: '#ebe4d0', s: '#756d5e', e: '#985b1b' },
+    dark: { k: '#908574', a: '#81796a', b: '#d9cfb7', s: '#494438', e: '#e6a14e' },
+};
+exports.SUPPORT_RUNS = [
+    [5, 1, 6, 1, 'k'], [4, 2, 8, 7, 'k'], [5, 2, 6, 6, 'b'],
+    [5, 7, 6, 1, 'a'], [8, 4, 3, 3, 's'], [9, 4, 2, 2, 'k'],
+    [9, 5, 1, 1, 'e'], [4, 9, 7, 1, 's'], [6, 10, 4, 1, 'k'],
+    [7, 11, 2, 1, 's'], [2, 5, 2, 2, 's'], [1, 7, 2, 2, 'k'],
+    [1, 9, 1, 4, 'a'], [1, 13, 2, 1, 'k'], [1, 14, 1, 1, 's'],
+    [3, 13, 1, 1, 's'], [12, 4, 2, 3, 'k'], [13, 6, 1, 4, 'a'],
+    [12, 9, 1, 3, 's'], [12, 12, 2, 1, 'k'], [13, 13, 1, 1, 'a'],
+];
+
+return exports;})({});
+const startupModule=(exports=>{
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.mountStartup = void 0;
+const pixel_sprites_js_1 = pixelSpritesModule;
 const SCENE_TIMELINE_MS = 480;
 const PLAYBACK_DURATION_MS = 4800;
 const BOOT_SELECTOR = ':scope > [data-dsh-boot]';
@@ -11,13 +31,11 @@ const THEME_SOURCE = 'data-ds-theme-source';
 const DARK_THEME = 'data-ds-dark-theme';
 const PALETTES = {
     light: {
-        paper: '#e8e2d1', grid: '#dcd5c3', ink: '#26231e',
-        rail: '#817a6d', rule: '#625c50', ruleMuted: '#aaa491',
+        paper: '#e6e0d0', ink: '#302d25', surface: '#d8d0bd',
         brightTile: '#fffdf2', darkTile: '#302d26',
     },
     dark: {
-        paper: '#38342c', grid: '#443f35', ink: '#ece8d9',
-        rail: '#9d9582', rule: '#b0a793', ruleMuted: '#817a6d',
+        paper: '#2d2a24', ink: '#ebe5d5', surface: '#37332b',
         brightTile: '#f6f4ee', darkTile: '#10100f',
     },
 };
@@ -25,50 +43,156 @@ function noise(x, y, salt) {
     const n = Math.imul(x, 0x9e3779b1) ^ Math.imul(y, 0x85ebca77) ^ Math.imul(salt, 0xc2b2ae3d);
     return ((n ^ (n >>> 15)) >>> 0) / 4294967296;
 }
-function drawOpening(ctx, width, height, chinese, palette) {
-    ctx.fillStyle = palette.paper;
-    ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = palette.grid;
-    for (let x = 0; x < width; x += 32)
-        ctx.fillRect(x, 0, 1, height);
-    for (let y = 0; y < height; y += 32)
-        ctx.fillRect(0, y, width, 1);
-    const margin = Math.max(16, width * .035);
-    const titleSize = Math.max(24, Math.min(57, width * .058));
-    const blockWidth = Math.min(width - margin * 2, 740);
-    const x = (width - blockWidth) / 2;
-    const y = Math.round(height * .47);
-    const font = 'system-ui, "Microsoft YaHei UI", sans-serif';
-    ctx.fillStyle = palette.rail;
-    ctx.fillRect(margin, 52, width - margin * 2, 1);
-    ctx.fillRect(margin, height - 44, width - margin * 2, 1);
-    ctx.fillStyle = palette.ink;
-    ctx.font = '600 12px Consolas, monospace';
-    ctx.fillText('YoRHa', margin, 36);
-    ctx.font = `700 ${titleSize}px ${font}`;
-    for (const [offset, filled] of [[0, true], [titleSize * .54, false]]) {
-        const left = x + offset;
-        const top = y - titleSize * .75;
-        ctx.beginPath();
-        ctx.moveTo(left, top + titleSize * .29);
-        ctx.lineTo(left + titleSize * .42, top + titleSize * .08);
-        ctx.lineTo(left + titleSize * .42, top + titleSize * .70);
-        ctx.lineTo(left, top + titleSize * .91);
-        ctx.closePath();
-        ctx.strokeStyle = palette.ink;
-        if (filled)
-            ctx.fill();
-        else
-            ctx.stroke();
+function drawOpening(ctx, width, height, chinese, mode, scene) {
+    const { paper, ink, surface } = PALETTES[mode];
+    const spriteColors = pixel_sprites_js_1.SPRITE_PALETTES[mode];
+    const amber = spriteColors.e;
+    const narrow = width < 600;
+    const scale = narrow ? Math.min(1, width / 390, height / 650) : Math.min(1, width / 900, height / 570);
+    const margin = narrow ? Math.min(26, width * .08) : Math.round(width * .077);
+    function fill(x, y, w, h, color, alpha = 1) {
+        ctx.fillStyle = color;
+        ctx.globalAlpha = alpha;
+        ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
     }
-    ctx.fillText(chinese ? 'YoRHa 战术终端' : 'YoRHa Tactical Terminal', x + titleSize + 12, y, blockWidth - titleSize - 12);
-    ctx.fillStyle = palette.rule;
-    ctx.fillRect(x, y + 24, blockWidth, 1);
-    ctx.fillStyle = palette.ruleMuted;
-    ctx.fillRect(x, y + 28, blockWidth, 1);
-    ctx.fillStyle = palette.ink;
-    ctx.font = `14px ${font}`;
-    ctx.fillText(chinese ? '正在准备工作区' : 'Preparing workspace', x, y + 56);
+    function line([start, ...points], alpha, color = ink) {
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(start[0]) + .5, Math.round(start[1]) + .5);
+        for (const [x, y] of points)
+            ctx.lineTo(Math.round(x) + .5, Math.round(y) + .5);
+        ctx.stroke();
+    }
+    function cross(x, y, size = 4, alpha = .55) {
+        line([[x - size, y], [x + size, y]], alpha);
+        line([[x, y - size], [x, y + size]], alpha);
+    }
+    function title(x, y) {
+        const size = Math.max(24, Math.round((narrow ? 42 : 72) * scale));
+        const gap = Math.max(.6, scale);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = ink;
+        ctx.textAlign = 'left';
+        ctx.font = `540 ${size}px system-ui, sans-serif`;
+        ctx.letterSpacing = `${(narrow ? 4 : 8) * gap}px`;
+        ctx.fillText('YoRHa', x, y);
+        ctx.letterSpacing = '0px';
+        line([[x, y + 20 * gap], [x + (narrow ? 126 : 169) * gap, y + 20 * gap]], .48);
+        fill(x, y + 35 * gap, 5, 5, amber);
+        ctx.globalAlpha = .92;
+        ctx.fillStyle = ink;
+        ctx.font = '400 15px system-ui, "Microsoft YaHei UI", sans-serif';
+        ctx.fillText(chinese ? '正在准备工作区' : 'Preparing workspace', x + 15, y + 42 * gap);
+    }
+    function drawFrame() {
+        const top = narrow ? Math.min(38, height * .12) : height * .12;
+        const bottom = height - top;
+        const right = width - margin;
+        const corner = narrow ? 22 : 44;
+        line([[margin, top + 11], [margin, top], [margin + corner, top]], .66);
+        line([[margin + corner + 8, top], [right - 13, top]], .22);
+        line([[margin + 13, bottom], [right - corner - 8, bottom]], .22);
+        line([[right - corner, bottom], [right, bottom], [right, bottom - 11]], .66);
+        cross(right - 3, top, 3, .45);
+        cross(margin + 3, bottom, 3, .45);
+    }
+    function drawSupport() {
+        const x = Math.round(width * (narrow ? .53 : .664));
+        const y = Math.round(height * (narrow ? .385 : .485));
+        const unit = Math.max(1, Math.round((narrow ? 10 : 15) * scale));
+        const half = (narrow ? 117 : 190) * scale;
+        const left = x - half;
+        const right = x + half;
+        const top = y - half * .79;
+        const bottom = y + half * .79;
+        const tab = 13 * scale;
+        const arm = 75 * scale;
+        fill(left, top, half * 2, bottom - top, surface);
+        ctx.setLineDash([2, narrow ? 6 : 9]);
+        for (let column = -3; column <= 3; column++) {
+            const gx = x + column * half / 4;
+            line([[gx, top + tab], [gx, bottom - tab]], .20);
+        }
+        ctx.setLineDash([]);
+        line([[left, top + 35 * scale], [left, top + tab], [left + tab, top], [left + arm, top]], .73);
+        line([[right - arm, bottom], [right - tab, bottom], [right, bottom - tab], [right, bottom - 35 * scale]], .73);
+        line([[left - 15, y], [x - unit * 8 - 6, y]], .56);
+        line([[x + unit * 8 + 6, y], [right + 15, y]], .56);
+        cross(left - 15, y);
+        cross(right + 15, y);
+        for (const [sx, sy, sw, sh, tone] of pixel_sprites_js_1.SUPPORT_RUNS) {
+            fill(x + (sx - 8) * unit, y + (sy - 7.58) * unit, sw * unit, sh * unit, spriteColors[tone]);
+        }
+        const sensorX = x + unit * 1.5;
+        const sensorY = y - unit * 2.08;
+        line([[sensorX + unit, sensorY], [x + unit * 7, sensorY], [right - tab, top + 18 * scale]], .85, amber);
+        fill(right - tab - 3, top + 18 * scale - 3, 6, 6, amber);
+        line([[x - 20, bottom + 16], [x + 20, bottom + 16]], .55);
+        for (let n = -2; n <= 2; n++)
+            line([[x + 10 * n, bottom + 12], [x + 10 * n, bottom + 19]], .55);
+        title(margin + (narrow ? 4 : 69 * scale), height * (narrow ? .66 : .506));
+    }
+    function drawOrbit() {
+        const x = width * (narrow ? .62 : .681);
+        const y = height * (narrow ? .385 : .47);
+        const radius = (narrow ? 89 : 154) * scale;
+        const angle = -.46;
+        const rx = radius * 1.67;
+        const ry = radius * .43;
+        function arc(rx, ry, angle, start, end, alpha) {
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = ink;
+            ctx.beginPath();
+            ctx.ellipse(x, y, rx, ry, angle, start, end);
+            ctx.stroke();
+        }
+        ctx.setLineDash([3, narrow ? 5 : 8]);
+        line([[margin, y], [Math.min(width - margin, x + rx), y]], .32);
+        line([[x, y - radius * 1.44], [x, y + radius * 1.44]], .32);
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = surface;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        const step = narrow ? 6 : 8;
+        for (let row = 0; row < radius * .84 / step; row++) {
+            const sy = y + radius * .31 + row * step;
+            const sx = x - radius * 1.11 + (row % 3) * step;
+            line([[sx, sy], [x + radius * 2, sy - radius * .43]], .28);
+        }
+        ctx.restore();
+        arc(radius, radius, 0, 0, Math.PI * 2, .72);
+        ctx.setLineDash([5, narrow ? 4 : 7]);
+        arc(rx, ry, angle, Math.PI, Math.PI * 2, .45);
+        ctx.setLineDash([]);
+        arc(rx, ry, angle, 0, Math.PI, .85);
+        const phase = 2.45;
+        const ox = rx * Math.cos(phase);
+        const oy = ry * Math.sin(phase);
+        const bx = x + ox * Math.cos(angle) - oy * Math.sin(angle);
+        const by = y + ox * Math.sin(angle) + oy * Math.cos(angle);
+        fill(bx - 5, by - 5, 10, 10, paper);
+        fill(bx - 3, by - 3, 6, 6, amber);
+        const elbow = bx - (narrow ? 13 : 42);
+        line([[bx - 7, by], [elbow, by], [elbow - 13, by + 13], [elbow - 30, by + 13]], .84, amber);
+        cross(x, y, 4, .67);
+        cross(x, y - radius * 1.22);
+        cross(x, y + radius * 1.22);
+        title(margin + (narrow ? 4 : 66 * scale), height * (narrow ? .673 : .535));
+    }
+    ctx.save();
+    ctx.lineWidth = 1;
+    fill(0, 0, width, height, paper);
+    drawFrame();
+    if (scene === 'support')
+        drawSupport();
+    else
+        drawOrbit();
+    ctx.restore();
 }
 function makeTiles(width, height, cell) {
     const columns = Math.ceil(width / cell);
@@ -189,7 +313,8 @@ function mountStartup() {
     const ctx = visibleContext;
     const source = sourceContext;
     const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-    let palette = readPalette();
+    const scene = Math.random() < .5 ? 'support' : 'orbit';
+    let mode = readMode();
     root.setAttribute(STARTED_MARKER, '');
     canvas.dataset.yorhaStartup = 'waiting';
     canvas.setAttribute('aria-hidden', 'true');
@@ -198,18 +323,18 @@ function mountStartup() {
     let finished = false;
     let starting = false;
     let fallback = 0;
-    function readPalette() {
+    function readMode() {
         // DSH publishes its persisted preference before the client modules load.
         const preference = document.documentElement.getAttribute(THEME_SOURCE);
         if (preference === 'light' || preference === 'dark')
-            return PALETTES[preference];
+            return preference;
         if (preference === 'system')
-            return systemTheme.matches ? PALETTES.dark : PALETTES.light;
-        return document.body.hasAttribute(DARK_THEME) || systemTheme.matches ? PALETTES.dark : PALETTES.light;
+            return systemTheme.matches ? 'dark' : 'light';
+        return document.body.hasAttribute(DARK_THEME) || systemTheme.matches ? 'dark' : 'light';
     }
     function paintSource() {
         const language = document.documentElement.lang || window.navigator.language;
-        drawOpening(source, opening.width, opening.height, language.startsWith('zh'), palette);
+        drawOpening(source, opening.width, opening.height, language.startsWith('zh'), mode, scene);
     }
     function paintOpening() {
         const scale = Math.min(1, 1600 / window.innerWidth, 1040 / window.innerHeight);
@@ -220,10 +345,10 @@ function mountStartup() {
         ctx.drawImage(opening, 0, 0);
     }
     function onTheme() {
-        const nextPalette = readPalette();
-        if (nextPalette === palette)
+        const nextMode = readMode();
+        if (nextMode === mode)
             return;
-        palette = nextPalette;
+        mode = nextMode;
         paintSource();
         if (!starting)
             ctx.drawImage(opening, 0, 0);
@@ -277,7 +402,7 @@ function mountStartup() {
                 finish();
                 return;
             }
-            render(elapsed * SCENE_TIMELINE_MS / PLAYBACK_DURATION_MS, palette);
+            render(elapsed * SCENE_TIMELINE_MS / PLAYBACK_DURATION_MS, PALETTES[mode]);
             frame = window.requestAnimationFrame(update);
         }
         frame = window.requestAnimationFrame(update);
@@ -454,6 +579,853 @@ function mountRegistrationMarks(heading) {
 exports.mountRegistrationMarks = mountRegistrationMarks;
 
 return exports;})({});
+const homeScanModule=(exports=>{
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.mountHomeScan = exports.measureSearchLayout = exports.placeSearchTargets = void 0;
+const pixel_sprites_js_1 = pixelSpritesModule;
+const SCENE_WIDTH = 268;
+const SCENE_HEIGHT = 208;
+const MAX_SCENE_SCALE = .8;
+const SCENE_DURATION_MS = 1600;
+const PLAYBACK_RATE = .5;
+const X = SCENE_WIDTH / 2;
+const Y = SCENE_HEIGHT / 2;
+const APERTURE_WIDTH = 114;
+const APERTURE_HEIGHT = 76;
+const SCAN_START = 340;
+const SCAN_END = 1010;
+const SCAN_WIDTH = 24;
+const SPRITE_SIZE = 16;
+// Keep the sprite nearly its original size when the surrounding frame is scaled down.
+const CELL = 7;
+const SPRITE_HALF_WIDTH = SPRITE_SIZE * CELL / 2;
+const CONTROLS = 'button, a, input, textarea, select, label, [contenteditable], [role="button"], [role="dialog"], [role="menu"], [role="listbox"], [data-composer-card], .yorha-hero-title';
+const PALETTES = {
+    light: { ink: '#343129', wash: '#d8d2be', inverted: '#24231f', inverse: '#f1eddd', amber: '#96600e' },
+    dark: { ink: '#eeeadb', wash: '#333028', inverted: '#e0dccb', inverse: '#292720', amber: '#e58d28' },
+};
+// The eight original 16 × 16 sprites from the YoRHa pixel-element gallery.
+const SPRITE_RUNS = {
+    support: pixel_sprites_js_1.SUPPORT_RUNS,
+    machine: [
+        [5, 1, 6, 1, 'k'], [4, 2, 8, 1, 'k'], [3, 3, 10, 3, 'k'],
+        [4, 6, 8, 1, 'k'], [5, 2, 6, 4, 'a'], [5, 2, 4, 1, 'b'],
+        [4, 5, 8, 1, 's'], [5, 3, 2, 2, 'k'], [9, 3, 2, 2, 'k'],
+        [5, 4, 1, 1, 'e'], [10, 4, 1, 1, 'e'], [6, 7, 4, 1, 's'],
+        [4, 8, 8, 4, 'k'], [5, 8, 6, 3, 'a'], [4, 11, 8, 1, 's'],
+        [5, 12, 6, 1, 'k'], [7, 9, 2, 1, 's'], [7, 10, 1, 1, 'e'],
+        [2, 8, 2, 2, 'k'], [2, 10, 1, 2, 's'], [1, 12, 2, 1, 'k'],
+        [12, 9, 2, 2, 'k'], [13, 10, 1, 3, 's'], [5, 13, 2, 1, 's'],
+        [9, 13, 2, 1, 's'], [3, 14, 4, 1, 'k'], [9, 14, 4, 1, 'k'],
+        [4, 14, 2, 1, 'a'], [10, 14, 2, 1, 'a'],
+    ],
+    float: [
+        [6, 1, 4, 1, 's'], [4, 2, 8, 1, 'k'], [3, 3, 10, 5, 'k'],
+        [4, 3, 8, 4, 'a'], [5, 3, 5, 1, 'b'], [4, 7, 8, 1, 's'],
+        [6, 4, 2, 2, 'k'], [9, 4, 2, 2, 'k'], [6, 5, 1, 1, 'e'],
+        [10, 5, 1, 1, 'e'], [5, 8, 6, 1, 'a'], [6, 9, 4, 1, 'k'],
+        [7, 10, 2, 1, 's'], [7, 11, 1, 2, 'a'], [8, 13, 1, 1, 'e'],
+        [2, 6, 1, 3, 's'], [2, 9, 2, 1, 'k'], [3, 10, 1, 2, 's'],
+        [13, 7, 1, 3, 's'], [12, 10, 2, 1, 'k'], [12, 11, 1, 1, 's'],
+    ],
+    blackbox: [
+        [7, 2, 3, 1, 'k'], [5, 3, 7, 1, 'k'], [3, 4, 11, 1, 'k'],
+        [2, 5, 12, 7, 'k'], [4, 12, 8, 1, 'k'], [6, 13, 5, 1, 'k'],
+        [8, 14, 2, 1, 'k'], [7, 3, 3, 1, 's'], [5, 4, 7, 1, 's'],
+        [3, 5, 9, 1, 's'], [5, 6, 5, 1, 's'], [7, 7, 2, 1, 's'],
+        [3, 7, 2, 4, 's'], [5, 8, 2, 3, 's'], [7, 9, 1, 3, 's'],
+        [10, 7, 3, 1, 'a'], [12, 6, 1, 1, 's'], [9, 8, 3, 1, 's'],
+        [10, 9, 2, 1, 'e'], [11, 10, 1, 1, 'e'], [6, 4, 3, 1, 'a'],
+    ],
+    chip: [
+        [6, 2, 5, 1, 'k'], [5, 3, 7, 1, 'k'], [4, 4, 9, 7, 'k'],
+        [3, 11, 9, 2, 'k'], [4, 13, 6, 1, 'k'], [6, 3, 4, 1, 's'],
+        [5, 4, 7, 7, 'a'], [4, 11, 6, 1, 's'], [6, 4, 4, 1, 'b'],
+        [6, 6, 4, 3, 'k'], [7, 6, 2, 1, 's'], [7, 7, 2, 1, 'e'],
+        [5, 10, 4, 1, 'b'], [10, 9, 1, 2, 's'], [2, 5, 2, 1, 's'],
+        [2, 7, 2, 1, 's'], [2, 9, 2, 1, 's'], [13, 5, 2, 1, 's'],
+        [13, 7, 2, 1, 's'], [13, 9, 2, 1, 's'],
+    ],
+    core: [
+        [4, 2, 7, 1, 'k'], [3, 3, 1, 4, 'k'], [12, 4, 1, 5, 'k'],
+        [11, 3, 2, 1, 's'], [2, 8, 1, 4, 's'], [3, 12, 3, 1, 'k'],
+        [8, 13, 5, 1, 'k'], [13, 10, 1, 3, 'k'], [10, 2, 2, 1, 'a'],
+        [4, 4, 2, 1, 's'], [10, 11, 2, 1, 's'], [7, 5, 3, 1, 'k'],
+        [6, 6, 5, 5, 'k'], [5, 7, 1, 3, 'k'], [7, 6, 3, 2, 'b'],
+        [6, 8, 2, 2, 'b'], [8, 8, 2, 2, 's'], [9, 9, 1, 1, 'e'],
+        [8, 11, 2, 1, 'a'], [4, 8, 1, 1, 'a'], [11, 6, 1, 1, 'a'],
+    ],
+    signal: [
+        [2, 3, 12, 1, 'k'], [2, 5, 12, 1, 's'], [2, 10, 12, 1, 's'],
+        [2, 12, 12, 1, 'k'], [2, 4, 1, 2, 'k'], [13, 10, 1, 2, 'k'],
+        [5, 7, 3, 1, 'k'], [5, 9, 2, 1, 'a'], [9, 6, 2, 2, 'k'],
+        [9, 7, 1, 1, 'e'], [9, 9, 2, 2, 'k'], [9, 10, 1, 1, 'a'],
+        [3, 12, 4, 1, 'b'], [11, 3, 2, 1, 'b'], [12, 7, 2, 1, 's'],
+    ],
+    scrap: [
+        [5, 2, 5, 1, 'k'], [3, 3, 9, 1, 'k'], [3, 4, 10, 6, 'k'],
+        [4, 10, 8, 1, 'k'], [6, 11, 4, 1, 'k'], [4, 4, 8, 5, 'a'],
+        [5, 3, 6, 1, 'b'], [4, 8, 8, 1, 's'], [9, 3, 3, 1, 's'],
+        [11, 5, 2, 1, 's'], [5, 5, 3, 3, 'k'], [6, 6, 1, 1, 'e'],
+        [9, 5, 2, 2, 'k'], [10, 6, 1, 1, 'e'], [7, 12, 2, 1, 's'],
+        [9, 12, 1, 2, 'k'], [8, 14, 2, 1, 'a'], [3, 8, 2, 1, 's'],
+        [12, 8, 2, 2, 's'],
+    ],
+};
+function spritePixels(runs) {
+    const pixels = new Map();
+    for (const [x, y, width, height, tone] of runs) {
+        for (let row = y; row < y + height; row++) {
+            for (let column = x; column < x + width; column++) {
+                pixels.set(row * SPRITE_SIZE + column, [column, row, tone]);
+            }
+        }
+    }
+    return [...pixels.values()];
+}
+const SPRITES = Object.entries(SPRITE_RUNS).map(([name, runs]) => ({ name, pixels: spritePixels(runs) }));
+function progress(time, from, to) {
+    return Math.max(0, Math.min(1, (time - from) / (to - from)));
+}
+function smooth(value) {
+    return value * value * (3 - 2 * value);
+}
+function scanAt(time) {
+    const start = X - APERTURE_WIDTH - 3;
+    const end = X + APERTURE_WIDTH + SCAN_WIDTH + 8;
+    const entry = X - SPRITE_HALF_WIDTH - 6;
+    const exit = X + SPRITE_HALF_WIDTH + 6;
+    const entryTime = 500;
+    const exitTime = 810;
+    // Spend more of the sweep reading the sprite itself.
+    let leading;
+    if (time < entryTime) {
+        leading = start + (entry - start) * progress(time, SCAN_START, entryTime);
+    }
+    else if (time < exitTime) {
+        leading = entry + (exit - entry) * progress(time, entryTime, exitTime);
+    }
+    else {
+        leading = exit + (end - exit) * progress(time, exitTime, SCAN_END);
+    }
+    leading = Math.round(leading);
+    return { leading, trailing: leading - SCAN_WIDTH, active: time >= SCAN_START && time < SCAN_END };
+}
+function createRenderer(ctx) {
+    const aperture = new Path2D();
+    const cut = 16;
+    aperture.moveTo(-APERTURE_WIDTH + cut, -APERTURE_HEIGHT);
+    aperture.lineTo(APERTURE_WIDTH, -APERTURE_HEIGHT);
+    aperture.lineTo(APERTURE_WIDTH, APERTURE_HEIGHT - cut);
+    aperture.lineTo(APERTURE_WIDTH - cut, APERTURE_HEIGHT);
+    aperture.lineTo(-APERTURE_WIDTH, APERTURE_HEIGHT);
+    aperture.lineTo(-APERTURE_WIDTH, -APERTURE_HEIGHT + cut);
+    aperture.closePath();
+    function stroke(points) {
+        ctx.beginPath();
+        ctx.moveTo(...points[0]);
+        for (const point of points.slice(1))
+            ctx.lineTo(...point);
+        ctx.stroke();
+    }
+    function line(x1, y1, x2, y2) {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+    }
+    function drawSurface(time, style, opacity, scan) {
+        const left = -APERTURE_WIDTH;
+        const top = -APERTURE_HEIGHT;
+        const height = APERTURE_HEIGHT * 2;
+        ctx.save();
+        ctx.translate(X, Y);
+        ctx.clip(aperture);
+        ctx.fillStyle = style.wash;
+        ctx.globalAlpha = .66 * opacity * smooth(progress(time, 130, 370));
+        ctx.fillRect(left, top, APERTURE_WIDTH * 2, height);
+        ctx.globalAlpha = .22 * opacity * progress(time, 240, 440);
+        ctx.strokeStyle = style.ink;
+        ctx.setLineDash([2, 5]);
+        for (let column = -98; column <= 98; column += 14) {
+            line(column + .5, top, column + .5, APERTURE_HEIGHT);
+        }
+        for (let row = -63; row <= 63; row += 14) {
+            line(left, row + .5, APERTURE_WIDTH, row + .5);
+        }
+        ctx.setLineDash([]);
+        if (scan.active) {
+            const leading = scan.leading - X;
+            const trailing = scan.trailing - X;
+            ctx.globalAlpha = .78 * opacity;
+            ctx.fillStyle = style.inverted;
+            ctx.fillRect(trailing, top, SCAN_WIDTH, height);
+            ctx.globalAlpha = .94 * opacity;
+            ctx.fillRect(leading - 7, top, 7, height);
+            ctx.globalAlpha = .33 * opacity;
+            ctx.strokeStyle = style.inverse;
+            for (let row = -68; row <= 68; row += 8) {
+                line(trailing + 2, row + .5, leading - 7, row + .5);
+            }
+            ctx.globalAlpha = .90 * opacity;
+            ctx.strokeStyle = style.ink;
+            line(leading + .5, top, leading + .5, APERTURE_HEIGHT);
+        }
+        ctx.restore();
+    }
+    function drawFrame(time, style, opacity, scan) {
+        const seated = smooth(progress(time, 48, 210));
+        const travel = Math.round((1 - seated) * 11);
+        const columns = Math.floor(progress(scan.leading, X - SPRITE_HALF_WIDTH, X + SPRITE_HALF_WIDTH) * SPRITE_SIZE);
+        const complete = columns === SPRITE_SIZE;
+        ctx.save();
+        ctx.translate(X + .5, Y + .5);
+        ctx.strokeStyle = style.ink;
+        ctx.globalAlpha = .84 * opacity * seated;
+        ctx.save();
+        ctx.translate(-travel, -travel);
+        stroke([[-122, -34], [-122, -65], [-102, -85], [18, -85]]);
+        line(-97, -81, -40, -81);
+        for (let offset = 0; offset < 4; offset++) {
+            const mark = -93 + offset * 7;
+            line(mark, -90, mark + 4, -94);
+        }
+        ctx.restore();
+        ctx.save();
+        ctx.translate(travel, travel);
+        stroke([[122, 24], [122, 65], [102, 85], [-40, 85]]);
+        line(42, 89, 98, 89);
+        ctx.restore();
+        ctx.globalAlpha = .40 * opacity * seated;
+        stroke([[-122, 36], [-122, 85], [-61, 85]]);
+        stroke([[117, -53], [117, -76], [69, -76]]);
+        ctx.globalAlpha = .93 * opacity * seated;
+        ctx.fillStyle = style.ink;
+        ctx.textAlign = 'right';
+        ctx.font = '13px Consolas, monospace';
+        const percent = Math.round(columns / SPRITE_SIZE * 100);
+        const readout = complete ? '[ LOCK ]' : '[ READ ' + String(percent).padStart(2, '0') + '% ]';
+        ctx.fillText(readout, 117, -81);
+        ctx.translate(-SPRITE_HALF_WIDTH - .5, 76.5);
+        for (let column = 0; column < SPRITE_SIZE; column++) {
+            const read = column < columns;
+            ctx.fillStyle = column === columns - 1 && !complete ? style.amber : style.ink;
+            ctx.globalAlpha = (read ? .9 : .32) * opacity * seated;
+            ctx.fillRect(column * CELL + 1, 0, 4, read ? 4 : 2);
+        }
+        ctx.restore();
+    }
+    function drawSprite(time, mode, opacity, scan, sprite) {
+        const palette = pixel_sprites_js_1.SPRITE_PALETTES[mode];
+        const inverse = pixel_sprites_js_1.SPRITE_PALETTES[mode === 'light' ? 'dark' : 'light'];
+        const { a: scaleX, d: scaleY } = ctx.getTransform();
+        ctx.save();
+        // Snap cell edges to the backing pixels so adjacent cells stay solid at smaller scales.
+        ctx.resetTransform();
+        for (const [column, row, tone] of sprite.pixels) {
+            const drift = smooth(progress(time, 1220 + (column + row) % 4 * 24, 1550));
+            const offsetX = column * CELL - SPRITE_HALF_WIDTH;
+            const offsetY = row * CELL - SPRITE_HALF_WIDTH;
+            const x = Math.round(X + offsetX + (offsetX / CELL + .5) * drift * 4);
+            const y = Math.round(Y + offsetY + (offsetY / CELL + .5) * drift * 3);
+            const right = time < SCAN_END ? Math.min(x + CELL, scan.leading) : x + CELL;
+            if (right <= x)
+                continue;
+            const split = scan.active ? Math.min(right, Math.max(x, scan.trailing)) : right;
+            const leftPx = Math.round(x * scaleX);
+            const splitPx = Math.round(split * scaleX);
+            const rightPx = Math.round(right * scaleX);
+            const topPx = Math.round(y * scaleY);
+            const heightPx = Math.round((y + CELL) * scaleY) - topPx;
+            ctx.globalAlpha = opacity * (1 - drift);
+            ctx.fillStyle = palette[tone];
+            ctx.fillRect(leftPx, topPx, splitPx - leftPx, heightPx);
+            if (splitPx >= rightPx)
+                continue;
+            ctx.fillStyle = inverse[tone];
+            ctx.fillRect(splitPx, topPx, rightPx - splitPx, heightPx);
+        }
+        ctx.restore();
+    }
+    return (time, mode, sprite) => {
+        ctx.clearRect(0, 0, SCENE_WIDTH, SCENE_HEIGHT);
+        const opacity = smooth(progress(time, 0, 150)) * (1 - smooth(progress(time, 1230, SCENE_DURATION_MS)));
+        const scan = scanAt(time);
+        const style = PALETTES[mode];
+        drawSurface(time, style, opacity, scan);
+        drawFrame(time, style, opacity, scan);
+        drawSprite(time, mode, opacity, scan, sprite);
+    };
+}
+function placeScan(event, scroll, seat, area) {
+    const frame = scroll.getBoundingClientRect();
+    const composer = seat.getBoundingClientRect();
+    const containingBlock = area.getBoundingClientRect();
+    const margin = 8;
+    const left = Math.max(0, frame.left) + margin;
+    const right = Math.min(window.innerWidth, frame.right) - margin;
+    const top = Math.max(0, frame.top) + margin;
+    const bottom = Math.min(window.innerHeight, frame.bottom) - margin;
+    const above = { top, bottom: Math.min(bottom, composer.top - margin) };
+    const below = { top: Math.max(top, composer.bottom + margin), bottom };
+    const preferred = event.clientY < composer.bottom ? above : below;
+    const other = preferred === above ? below : above;
+    const scaleFor = (space) => Math.min(MAX_SCENE_SCALE, (right - left) / SCENE_WIDTH, (space.bottom - space.top) / SCENE_HEIGHT);
+    const space = scaleFor(preferred) >= .5 ? preferred : other;
+    const scale = scaleFor(space);
+    if (scale < .5)
+        return;
+    const width = Math.floor(SCENE_WIDTH * scale);
+    const height = Math.floor(SCENE_HEIGHT * scale);
+    const x = Math.min(right - width, Math.max(left, event.clientX - width / 2));
+    const y = Math.min(space.bottom - height, Math.max(space.top, event.clientY - height / 2));
+    return { left: Math.round(x - containingBlock.left), top: Math.round(y - containingBlock.top), width, height };
+}
+const SEARCH_WIDTH = 110;
+const SEARCH_HEIGHT = 80;
+const SEARCH_CELL = 2;
+const SEARCH_SPRITE_HALF = SPRITE_SIZE * SEARCH_CELL / 2;
+const SWEEP_DURATION = 780;
+const LENS_ALIGN_DURATION = 108;
+const DECODE_DURATION = 220;
+const RECOVERY_CAPTION_DURATION = 540;
+const SIGNAL_THRESHOLDS = [140, 90, 45];
+const RECOVERY_NAMES = {
+    support: ['Pod support log', '支援机记录'],
+    machine: ['Machine memory', '机械生命体记忆'],
+    float: ['Flight data', '飞行数据'],
+    blackbox: ['Black box fragment', '黑盒碎片'],
+    chip: ['Plug-in chip', '插件芯片'],
+    core: ['Hacking data', '骇入数据'],
+    signal: ['Pod relay record', '支援机通信记录'],
+    scrap: ['Machine fragment', '机械生命体残片'],
+};
+const RECOVERY_PAIRS = [
+    [
+        { source: 'signal', text: ['The search has ended.', '搜索任务已结束。'] },
+        { source: 'machine', text: ['I am still waiting for them.', '我还在等他们回来。'] },
+    ],
+    [
+        { source: 'support', text: ['All listed units returned.', '登记机体已全部归队。'] },
+        { source: 'scrap', text: ['I was never on the list.', '我留在门口。名单里没有我。'] },
+    ],
+    [
+        { source: 'blackbox', text: ['Please leave a light on.', '最后一条请求是留一盏灯。'] },
+        { source: 'machine', text: ['The light is still on.', '灯还亮着。'] },
+    ],
+    [
+        { source: 'signal', text: ['No reply was received.', '未收到回复。'] },
+        { source: 'core', text: ['Reply saved. Awaiting transmission.', '回复已保存，等待发送。'] },
+    ],
+];
+function shuffle(values, random) {
+    for (let index = values.length - 1; index > 0; index--) {
+        const swap = Math.floor(random() * (index + 1));
+        [values[index], values[swap]] = [values[swap], values[index]];
+    }
+    return values;
+}
+function placeSearchTargets(layout, random = Math.random) {
+    const candidates = [];
+    const columns = Math.floor(layout.width / 48);
+    if (columns === 0)
+        return [];
+    layout.bands.forEach(({ height }, band) => {
+        if (height <= 0)
+            return;
+        const rows = Math.max(1, Math.floor(height / 52));
+        for (let row = 0; row < rows; row++) {
+            for (let column = 0; column < columns; column++) {
+                candidates.push({ band, x: (column + .35 + random() * .3) / columns, y: (row + .35 + random() * .3) / rows });
+            }
+        }
+    });
+    if (candidates.length < 5)
+        return [];
+    const total = 5 + Math.floor(random() * Math.min(4, candidates.length - 4));
+    const pair = RECOVERY_PAIRS[Math.floor(random() * RECOVERY_PAIRS.length)];
+    const archiveSprites = SPRITES.filter(sprite => pair.some(line => line.source === sprite.name));
+    const extraSprites = SPRITES.filter(sprite => !archiveSprites.includes(sprite));
+    const sprites = shuffle([...archiveSprites, ...shuffle(extraSprites, random).slice(0, total - archiveSprites.length)], random);
+    return shuffle(candidates, random).slice(0, total).map((point, index) => {
+        const sprite = sprites[index];
+        const order = pair.findIndex(line => line.source === sprite.name);
+        const record = order < 0 ? undefined : { order, text: pair[order].text };
+        return { ...point, sprite, record };
+    });
+}
+exports.placeSearchTargets = placeSearchTargets;
+function measureSearchLayout(frame, seat, area, viewport) {
+    const margin = SEARCH_SPRITE_HALF + 10;
+    const left = Math.max(frame.left, 0) + margin;
+    const right = Math.min(frame.right, viewport.x) - margin;
+    const top = Math.max(frame.top, 0) + margin + 30;
+    const bottom = Math.min(frame.bottom, viewport.y) - margin - 28;
+    const lowerStart = Math.max(top, seat.bottom + margin);
+    return {
+        left: left - area.left,
+        width: right - left,
+        bands: [
+            { top: top - area.top, height: Math.max(0, Math.min(bottom, seat.top - margin) - top) },
+            { top: lowerStart - area.top, height: Math.max(0, bottom - lowerStart) },
+        ],
+    };
+}
+exports.measureSearchLayout = measureSearchLayout;
+function searchPoint(target, layout) {
+    const band = layout.bands[target.band];
+    const { top, height } = band.height ? band : layout.bands[1 - target.band];
+    return { x: Math.round(layout.left + target.x * layout.width), y: Math.round(top + target.y * height) };
+}
+function searchTime(ms) {
+    const tenths = Math.floor(ms / 100);
+    return String(Math.floor(tenths / 600)).padStart(2, '0') + ':'
+        + String(Math.floor(tenths / 10) % 60).padStart(2, '0') + '.' + tenths % 10;
+}
+function paintSearchLens(ctx, cursor, beam, signal, style, width, alignment) {
+    const { x, y } = cursor;
+    const left = Math.round(x - SEARCH_WIDTH / 2);
+    const top = Math.round(y - SEARCH_HEIGHT / 2);
+    const right = left + SEARCH_WIDTH;
+    const bottom = top + SEARCH_HEIGHT;
+    ctx.save();
+    ctx.globalAlpha = .76;
+    ctx.strokeStyle = style.ink;
+    const inset = Math.round(alignment * 6);
+    const bracketLeft = left + inset + .5;
+    const bracketTop = top + inset + .5;
+    const bracketRight = right - inset - .5;
+    const bracketBottom = bottom - inset - .5;
+    ctx.beginPath();
+    ctx.moveTo(bracketLeft, bracketTop + 22);
+    ctx.lineTo(bracketLeft, bracketTop + 8);
+    ctx.lineTo(bracketLeft + 8, bracketTop);
+    ctx.lineTo(bracketLeft + 39, bracketTop);
+    ctx.moveTo(bracketRight, bracketBottom - 22);
+    ctx.lineTo(bracketRight, bracketBottom - 8);
+    ctx.lineTo(bracketRight - 8, bracketBottom);
+    ctx.lineTo(bracketRight - 39, bracketBottom);
+    ctx.stroke();
+    ctx.globalAlpha = .40 * alignment;
+    ctx.beginPath();
+    ctx.moveTo(bracketLeft + 11, bracketTop + 4);
+    ctx.lineTo(bracketLeft + 33, bracketTop + 4);
+    ctx.moveTo(bracketRight - 11, bracketBottom - 4);
+    ctx.lineTo(bracketRight - 33, bracketBottom - 4);
+    ctx.stroke();
+    const scanX = Math.round(beam);
+    ctx.fillStyle = style.inverted;
+    ctx.globalAlpha = .22 * alignment;
+    for (let y = top + 9; y < bottom - 6; y += 6)
+        ctx.fillRect(scanX - 4, y, 4, 2);
+    ctx.globalAlpha = .70 * alignment;
+    ctx.fillRect(scanX, top + 7, 1, SEARCH_HEIGHT - 14);
+    ctx.fillRect(scanX - 2, top + 7, 5, 1);
+    ctx.fillRect(scanX - 2, bottom - 8, 5, 1);
+    const gaugeLeft = right > width - 2 ? left + 8 : right - 20;
+    const gaugeTop = Math.round(y) - 14;
+    ctx.fillStyle = style.inverse;
+    ctx.globalAlpha = .95;
+    ctx.fillRect(gaugeLeft - 3, gaugeTop - 3, 19, 33);
+    for (let index = 0; index < SIGNAL_THRESHOLDS.length; index++) {
+        const row = gaugeTop + index * 10;
+        ctx.globalAlpha = .66;
+        ctx.strokeRect(gaugeLeft + .5, row + .5, 12, 6);
+        if (index < signal) {
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = index === 2 ? style.amber : style.ink;
+            ctx.fillRect(gaugeLeft + 1, row + 1, 11, 5);
+        }
+    }
+    ctx.restore();
+}
+function paintRecovered(ctx, target, point, mode, age, width, name, reducedMotion) {
+    const style = PALETTES[mode];
+    const visibleColumns = (reducedMotion ? 1 : progress(age, 0, DECODE_DURATION)) * SPRITE_SIZE;
+    const { x, y } = point;
+    for (const [column, row, tone] of target.sprite.pixels) {
+        const distance = visibleColumns - column;
+        if (distance <= 0)
+            continue;
+        const incomplete = visibleColumns < SPRITE_SIZE && distance < 4;
+        // A staggered screen of cells makes the scan edge read like partial data.
+        if (incomplete && (column + row * 3) % 5 > distance * 2)
+            continue;
+        ctx.fillStyle = incomplete ? style.ink : pixel_sprites_js_1.SPRITE_PALETTES[mode][tone];
+        ctx.fillRect(x - SEARCH_SPRITE_HALF + column * SEARCH_CELL, y - SEARCH_SPRITE_HALF + row * SEARCH_CELL, SEARCH_CELL, SEARCH_CELL);
+    }
+    const captionAge = age - (reducedMotion ? 0 : DECODE_DURATION);
+    if (captionAge < 0 || captionAge >= RECOVERY_CAPTION_DURATION)
+        return;
+    ctx.save();
+    ctx.font = '11px system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    const captionWidth = Math.ceil(ctx.measureText(name).width) + 16;
+    const left = Math.round(Math.max(2, Math.min(x - captionWidth / 2, width - captionWidth - 2)));
+    const top = target.band === 0 ? y - 36 : y + 20;
+    ctx.globalAlpha = .94;
+    ctx.fillStyle = style.inverse;
+    ctx.fillRect(left, top, captionWidth, 16);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = captionAge < 135 ? style.amber : style.ink;
+    ctx.fillRect(left + 3, top + 6, 3, 3);
+    ctx.fillStyle = style.ink;
+    ctx.fillText(name, left + 10, top + 8);
+    ctx.restore();
+}
+function mountSearchGame(root, area, scroll, seat, motion, onStart) {
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context)
+        return;
+    const ctx = context;
+    canvas.className = 'yorha-search-board';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.hidden = true;
+    const hud = document.createElement('div');
+    hud.className = 'yorha-search-hud';
+    hud.hidden = true;
+    const readout = document.createElement('output');
+    readout.setAttribute('aria-live', 'off');
+    const archive = document.createElement('ul');
+    archive.className = 'yorha-search-records';
+    archive.hidden = true;
+    const report = document.createElement('div');
+    report.className = 'yorha-search-report';
+    report.append(readout, archive);
+    const start = document.createElement('button');
+    start.type = 'button';
+    start.className = 'yorha-search-trigger';
+    const zh = document.documentElement.lang.startsWith('zh');
+    const language = zh ? 1 : 0;
+    const labels = zh
+        ? { start: '开始藏图扫描', again: '开始新一轮扫描', best: '最快', complete: '记录已归档' }
+        : { start: 'Start the hidden-icon scan', again: 'Start a new scan', best: 'Best', complete: 'Records archived' };
+    function label(value) {
+        start.title = value;
+        start.setAttribute('aria-label', value);
+    }
+    label(labels.start);
+    hud.append(report, start);
+    root.append(canvas, hud);
+    let frameId = 0;
+    let clockId = 0;
+    let hudAnchor = null;
+    let layout;
+    let bounds;
+    let targets = [];
+    let roundStarted;
+    let stoppedAt = 0;
+    let found = 0;
+    let pulse;
+    const bestTimes = new Map();
+    root.dataset.yorhaSearch = 'idle';
+    function readBest() {
+        try {
+            const saved = Number(window.localStorage.getItem('yorha-scan-best-' + targets.length));
+            return bestTimes.get(targets.length) ?? (saved > 0 && Number.isFinite(saved) ? saved : undefined);
+        }
+        catch {
+            return bestTimes.get(targets.length);
+        }
+    }
+    function updateReadout(time) {
+        const complete = root.dataset.yorhaSearch === 'finished';
+        const best = complete ? readBest() : undefined;
+        const next = (complete ? labels.complete + ' · ' : '') + found + '/' + targets.length + ' · ' + searchTime(time)
+            + (best === undefined ? '' : ' · ' + labels.best + ' ' + searchTime(best));
+        if (readout.value !== next)
+            readout.value = next;
+    }
+    function showRecords() {
+        const lines = targets.flatMap(({ sprite, record }) => record ? [{ sprite, ...record }] : []);
+        lines.sort((a, b) => a.order - b.order);
+        archive.replaceChildren(...lines.map(({ sprite, text }) => {
+            const line = document.createElement('li');
+            line.textContent = RECOVERY_NAMES[sprite.name][language] + ' · ' + text[language];
+            return line;
+        }));
+        archive.hidden = false;
+    }
+    function finish(now) {
+        if (roundStarted === undefined)
+            return;
+        stoppedAt = Math.max(0, now - roundStarted);
+        roundStarted = undefined;
+        const complete = found === targets.length;
+        root.dataset.yorhaSearch = complete ? 'finished' : 'stopped';
+        pulse = undefined;
+        window.clearInterval(clockId);
+        if (complete)
+            showRecords();
+        if (complete && stoppedAt < (readBest() ?? Infinity)) {
+            bestTimes.set(targets.length, stoppedAt);
+            try {
+                window.localStorage.setItem('yorha-scan-best-' + targets.length, String(stoppedAt));
+            }
+            catch { /* Session score still works. */ }
+        }
+        updateReadout(stoppedAt);
+    }
+    const render = (now) => {
+        frameId = 0;
+        if (!targets.length)
+            return;
+        ctx.clearRect(0, 0, bounds.width, bounds.height);
+        const mode = document.body.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light';
+        const reducedMotion = motion.matches;
+        const points = targets.map(target => searchPoint(target, layout));
+        if (pulse) {
+            const { center, startedAt } = pulse;
+            const alignedAt = startedAt + (reducedMotion ? 0 : LENS_ALIGN_DURATION);
+            const alignment = reducedMotion ? 1 : smooth(progress(now, startedAt, alignedAt));
+            const sweep = progress(now, alignedAt, startedAt + SWEEP_DURATION);
+            const beam = center.x + ((reducedMotion ? 1 : sweep) - .5) * (SEARCH_WIDTH - 6);
+            let distance = Infinity;
+            for (const [index, target] of targets.entries()) {
+                if (target.foundAt !== undefined)
+                    continue;
+                const point = points[index];
+                const inLens = Math.abs(point.x - center.x) <= SEARCH_WIDTH / 2
+                    && Math.abs(point.y - center.y) <= SEARCH_HEIGHT / 2 - 7;
+                if (alignment === 1 && inLens && point.x <= beam + 3) {
+                    target.foundAt = now;
+                    found++;
+                }
+                else {
+                    distance = Math.min(distance, Math.hypot(point.x - center.x, point.y - center.y));
+                }
+            }
+            if (found === targets.length) {
+                finish(now);
+            }
+            else if (sweep === 1) {
+                pulse = undefined;
+            }
+            else {
+                const signal = SIGNAL_THRESHOLDS.filter(threshold => distance <= threshold).length;
+                paintSearchLens(ctx, center, reducedMotion ? center.x : beam, signal, PALETTES[mode], bounds.width, alignment);
+            }
+        }
+        let revealing = false;
+        for (const [index, target] of targets.entries()) {
+            if (target.foundAt === undefined)
+                continue;
+            const age = Math.max(0, now - target.foundAt);
+            revealing ||= age < RECOVERY_CAPTION_DURATION + (reducedMotion ? 0 : DECODE_DURATION);
+            paintRecovered(ctx, target, points[index], mode, age, bounds.width, RECOVERY_NAMES[target.sprite.name][language], reducedMotion);
+        }
+        if (roundStarted !== undefined)
+            updateReadout(Math.max(0, now - roundStarted));
+        if (pulse || revealing)
+            requestRender();
+    };
+    function requestRender() {
+        if (!frameId && targets.length)
+            frameId = window.requestAnimationFrame(render);
+    }
+    function resizeBoard() {
+        bounds = area.getBoundingClientRect();
+        const field = scroll.getBoundingClientRect();
+        const helpElement = seat.querySelector('.yorha-hero-help');
+        const help = helpElement?.getBoundingClientRect();
+        const divider = help?.height ? help : undefined;
+        const anchorElement = divider ? helpElement : seat.querySelector('[data-composer-card]');
+        if (anchorElement !== hudAnchor) {
+            if (hudAnchor)
+                resize.unobserve(hudAnchor);
+            if (anchorElement)
+                resize.observe(anchorElement);
+            hudAnchor = anchorElement;
+        }
+        const anchor = divider ?? anchorElement?.getBoundingClientRect();
+        const anchorY = divider ? divider.top + 1 : (anchor?.bottom ?? field.bottom) + 20;
+        hud.hidden = anchorY < Math.max(0, field.top) + 12 || anchorY > Math.min(window.innerHeight, field.bottom) - 12;
+        if (!hud.hidden) {
+            const anchorX = Math.min(anchor?.right ?? field.right, Math.min(window.innerWidth, field.right) - 24);
+            hud.style.left = Math.round(anchorX - bounds.left) + 'px';
+            hud.style.top = Math.round(anchorY - bounds.top) + 'px';
+            hud.style.setProperty('--yorha-search-report-width', Math.max(1, Math.round(anchorX - field.left - 30)) + 'px');
+        }
+        layout = measureSearchLayout(field, seat.getBoundingClientRect(), bounds, {
+            x: window.innerWidth, y: window.innerHeight,
+        });
+        if (!targets.length)
+            return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(1, Math.round(bounds.width * dpr));
+        const height = Math.max(1, Math.round(bounds.height * dpr));
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        requestRender();
+    }
+    function begin() {
+        if (document.hidden || document.querySelector('[data-yorha-startup]'))
+            return;
+        resizeBoard();
+        const next = placeSearchTargets(layout);
+        if (!next.length)
+            return;
+        onStart();
+        targets = next;
+        archive.hidden = true;
+        archive.replaceChildren();
+        found = 0;
+        pulse = undefined;
+        roundStarted = performance.now();
+        window.clearInterval(clockId);
+        clockId = window.setInterval(() => {
+            if (roundStarted !== undefined)
+                updateReadout(performance.now() - roundStarted);
+        }, 100);
+        root.dataset.yorhaSearch = 'playing';
+        canvas.hidden = false;
+        resizeBoard();
+        label(labels.again);
+        updateReadout(0);
+    }
+    function isSearchSpace(target) {
+        return target instanceof Element && scroll.contains(target) && !target.closest(CONTROLS + ', [data-composer-seat]');
+    }
+    function scanAtClick(event) {
+        if (roundStarted === undefined || event.defaultPrevented || event.button !== 0 || !isSearchSpace(event.target))
+            return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && scroll.contains(selection.anchorNode))
+            return;
+        resizeBoard();
+        pulse = {
+            center: { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
+            startedAt: performance.now(),
+        };
+        requestRender();
+    }
+    function onKey(event) {
+        if (event.key === 'Escape' && roundStarted !== undefined) {
+            finish(performance.now());
+            requestRender();
+        }
+    }
+    start.addEventListener('click', begin);
+    scroll.addEventListener('click', scanAtClick);
+    scroll.addEventListener('scroll', resizeBoard, { passive: true });
+    window.addEventListener('resize', resizeBoard);
+    window.addEventListener('keydown', onKey);
+    const resize = new ResizeObserver(resizeBoard);
+    resize.observe(area);
+    resize.observe(seat);
+    const theme = new MutationObserver(requestRender);
+    theme.observe(document.body, { attributeFilter: ['data-ds-dark-theme'] });
+    resizeBoard();
+    return {
+        hasRound: () => targets.length > 0,
+        dispose() {
+            window.cancelAnimationFrame(frameId);
+            window.clearInterval(clockId);
+            scroll.removeEventListener('click', scanAtClick);
+            scroll.removeEventListener('scroll', resizeBoard);
+            window.removeEventListener('resize', resizeBoard);
+            window.removeEventListener('keydown', onKey);
+            resize.disconnect();
+            theme.disconnect();
+            delete root.dataset.yorhaSearch;
+            root.replaceChildren();
+        },
+    };
+}
+/** Attach the optional home effect without taking ownership of any input or layout. */
+function mountHomeScan(frame, canvas) {
+    const area = frame.closest('[data-conversation-content]');
+    const scroll = frame.querySelector('[data-conversation-scroll]');
+    const seat = scroll?.querySelector('[data-composer-seat]');
+    if (!area || !scroll || !seat)
+        return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let stopPreview;
+    const gameRoot = frame.querySelector('.yorha-scan-game');
+    const game = gameRoot ? mountSearchGame(gameRoot, area, scroll, seat, motion, () => stopPreview?.()) : undefined;
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx || typeof Path2D !== 'function')
+        return () => game?.dispose();
+    const render = createRenderer(ctx);
+    let previous;
+    let frameId;
+    canvas.dataset.yorhaHackingScan = 'idle';
+    const stop = () => {
+        if (frameId === undefined)
+            return;
+        window.cancelAnimationFrame(frameId);
+        frameId = undefined;
+        canvas.dataset.yorhaHackingScan = 'idle';
+    };
+    stopPreview = stop;
+    const play = (event) => {
+        const target = event.target;
+        if (frameId !== undefined || game?.hasRound() || motion.matches || document.hidden || document.querySelector('[data-yorha-startup]')
+            || event.defaultPrevented || event.button !== 0 || !(target instanceof Element)
+            || !scroll.contains(target) || target.closest(CONTROLS))
+            return;
+        const selection = window.getSelection();
+        if (selection && !selection.isCollapsed && scroll.contains(selection.anchorNode))
+            return;
+        const placement = placeScan(event, scroll, seat, area);
+        if (!placement)
+            return;
+        const { left, top, width, height } = placement;
+        canvas.style.left = left + 'px';
+        canvas.style.top = top + 'px';
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.ceil(width * dpr);
+        canvas.height = Math.ceil(height * dpr);
+        ctx.setTransform(canvas.width / SCENE_WIDTH, 0, 0, canvas.height / SCENE_HEIGHT, 0, 0);
+        const choices = SPRITES.filter(sprite => sprite !== previous);
+        const sprite = choices[Math.floor(Math.random() * choices.length)];
+        previous = sprite;
+        canvas.dataset.yorhaSprite = sprite.name;
+        canvas.dataset.yorhaHackingScan = 'playing';
+        let started;
+        const tick = (now) => {
+            started ??= now;
+            const time = (now - started) * PLAYBACK_RATE;
+            if (time >= SCENE_DURATION_MS) {
+                stop();
+                return;
+            }
+            render(time, document.body.hasAttribute('data-ds-dark-theme') ? 'dark' : 'light', sprite);
+            frameId = window.requestAnimationFrame(tick);
+        };
+        frameId = window.requestAnimationFrame(tick);
+    };
+    frame.addEventListener('click', play);
+    scroll.addEventListener('scroll', stop, { passive: true });
+    window.addEventListener('resize', stop);
+    document.addEventListener('visibilitychange', stop);
+    motion.addEventListener('change', stop);
+    const resize = new ResizeObserver(stop);
+    resize.observe(area);
+    resize.observe(seat);
+    return () => {
+        stop();
+        game?.dispose();
+        resize.disconnect();
+        frame.removeEventListener('click', play);
+        scroll.removeEventListener('scroll', stop);
+        window.removeEventListener('resize', stop);
+        document.removeEventListener('visibilitychange', stop);
+        motion.removeEventListener('change', stop);
+        delete canvas.dataset.yorhaSprite;
+        delete canvas.dataset.yorhaHackingScan;
+    };
+}
+exports.mountHomeScan = mountHomeScan;
+
+return exports;})({});
 "use strict";
 /**
  * dsh-yorha-ui — browser half (self-contained).
@@ -481,6 +1453,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.apply = exports.inject = exports.YORHA_STRICT_CSS = exports.YORHA_TOKENS = void 0;
 const startup_js_1 = startupModule;
 const workspace_decoration_js_1 = workspaceDecorationModule;
+const home_scan_js_1 = homeScanModule;
 /** Monospace stack used for data, timestamps, hashes and system logs. */
 const CODE_FONT = "'Cascadia Mono', 'JetBrains Mono', 'Consolas', 'SF Mono', 'Menlo', 'DejaVu Sans Mono', monospace";
 /** Readable system type for interface prose; data and code keep their own stack. */
@@ -685,6 +1658,153 @@ body.dsh-plugin-yorha [data-conversation-scroll] {
 
 body.dsh-plugin-yorha[data-ds-dark-theme] [data-conversation-scroll] {
   --yorha-registration-layer: var(--yorha-registration-dark, none);
+}
+
+body.dsh-plugin-yorha .yorha-hero-frame {
+  display: contents;
+}
+
+body.dsh-plugin-yorha .yorha-hacking-scan {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+body.dsh-plugin-yorha .yorha-hacking-scan[data-yorha-hacking-scan="playing"] {
+  visibility: visible;
+}
+
+body.dsh-plugin-yorha [data-conversation-content]:has([data-yorha-hacking-scan]) [data-home-whale] {
+  display: none !important;
+}
+
+body.dsh-plugin-yorha .yorha-scan-game {
+  display: contents;
+}
+
+body.dsh-plugin-yorha .yorha-search-board {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+body.dsh-plugin-yorha .yorha-search-hud {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  color: var(--yorha-ink);
+  font: 11px/1.4 ${CODE_FONT};
+}
+
+body.dsh-plugin-yorha .yorha-search-report {
+  position: absolute;
+  inset: calc(50% + 6px) calc(100% + 4px) auto auto;
+  width: max-content;
+  max-width: min(320px, var(--yorha-search-report-width, 320px));
+  pointer-events: none;
+  text-align: right;
+}
+
+body.dsh-plugin-yorha .yorha-search-records:not([hidden]) {
+  display: grid;
+  gap: 2px;
+  padding: 3px 0 0;
+  margin: 3px 0 0;
+  border-top: 1px solid var(--yorha-ink-soft);
+  list-style: none;
+  font: 11px/1.35 ${UI_FONT};
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger {
+  position: relative;
+  display: block;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  color: inherit;
+  background: linear-gradient(currentColor, currentColor) center / 3px 3px no-repeat;
+  opacity: .68;
+  cursor: pointer;
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger::before,
+body.dsh-plugin-yorha .yorha-search-trigger::after {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  pointer-events: none;
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger::before {
+  left: calc(50% - 7px);
+  top: calc(50% - 7px);
+  border-top: 1px solid currentColor;
+  border-left: 1px solid currentColor;
+  --yorha-archive-shift: 2px;
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger::after {
+  right: calc(50% - 7px);
+  bottom: calc(50% - 7px);
+  border-bottom: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  --yorha-archive-shift: -2px;
+}
+
+body.dsh-plugin-yorha .yorha-search-trigger:is(:hover, :focus-visible),
+body.dsh-plugin-yorha [data-yorha-search="playing"] .yorha-search-trigger,
+body.dsh-plugin-yorha [data-yorha-search="finished"] .yorha-search-trigger {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.dsh-plugin-yorha [data-yorha-search="finished"] .yorha-search-trigger::before,
+  body.dsh-plugin-yorha [data-yorha-search="finished"] .yorha-search-trigger::after {
+    animation: yorha-archive-confirm 144ms steps(2, end);
+  }
+
+  @keyframes yorha-archive-confirm {
+    50% { transform: translate(var(--yorha-archive-shift), var(--yorha-archive-shift)); }
+  }
+}
+
+@media (max-width: 700px) {
+  body.dsh-plugin-yorha .yorha-search-report {
+    inset: calc(50% + 25px) 0 auto auto;
+  }
+
+  body.dsh-plugin-yorha .yorha-search-report output {
+    display: block;
+    font-size: 10px;
+    line-height: 13px;
+  }
+
+  body.dsh-plugin-yorha .yorha-search-records:not([hidden]) {
+    gap: 0;
+    margin-top: 1px;
+    padding-top: 1px;
+    line-height: 1.25;
+  }
+}
+
+@media (pointer: coarse) {
+  body.dsh-plugin-yorha .yorha-search-trigger { min-width: 44px; min-height: 44px; }
+}
+
+@media print {
+  body.dsh-plugin-yorha :is(.yorha-search-board, .yorha-search-hud) { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  body.dsh-plugin-yorha .yorha-hacking-scan {
+    display: none !important;
+  }
 }
 
 body.dsh-plugin-yorha .dsh-yorha-repository-link {
@@ -1134,6 +2254,15 @@ function registerPresentation(ctx) {
         react.useEffect(() => heading.current ? (0, workspace_decoration_js_1.mountRegistrationMarks)(heading.current) : undefined, []);
         return h('span', { className: 'yorha-hero-title' }, h(Mark, null), h('span', { ref: heading, className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, t('heading')), h('span', { className: 'yorha-hero-help' }, t('inputHelp')));
     }
+    function HeroFrame({ hero, children }) {
+        const frame = react.useRef(null);
+        const canvas = react.useRef(null);
+        react.useEffect(() => {
+            if (hero && frame.current && canvas.current)
+                return (0, home_scan_js_1.mountHomeScan)(frame.current, canvas.current);
+        }, [hero]);
+        return h('div', { ref: frame, className: 'yorha-hero-frame' }, hero ? h('canvas', { ref: canvas, className: 'yorha-hacking-scan', 'aria-hidden': true }) : null, hero ? h('div', { className: 'yorha-scan-game' }) : null, children);
+    }
     function SessionStatus({ sessionId, useSessionStatus, t }) {
         const label = useSessionStatus(snapshot => statusLabel(snapshot.get(sessionId)));
         return h('span', { className: 'yorha-session-status', role: 'status' }, label === undefined ? null : t(label));
@@ -1150,6 +2279,9 @@ function registerPresentation(ctx) {
     slots.inject('conversation.hero.brand.mark', () => slots.register({
         name: 'conversation.hero.brand.mark', priority: brandPriority, locale: UI_LOCALE,
     }, Hero));
+    slots.inject('conversation.hero.frame', () => slots.register({
+        name: 'conversation.hero.frame', id: 'yorha-hacking-scan',
+    }, HeroFrame));
     slots.inject('conversation.session.header.utilities', () => slots.register({
         name: 'conversation.session.header.utilities', id: 'dsh-yorha-ui-status', order: -10, locale: UI_LOCALE,
     }, Status));

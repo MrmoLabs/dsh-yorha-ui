@@ -19,7 +19,7 @@ Captured from the current source build in DSH `0.2.2-rc.5` with a local test mod
 
 ![YoRHa startup transition in light and dark mode](docs/previews/yorha-startup.gif)
 
-Light mode is on the left and dark mode is on the right. The preview composites the current startup renderer over captured workspace screens. Once the DSH workspace is ready, an irregular band of light and dark squares sweeps from left to right. Tiles carry the opening scene's text and grid as they drift, shrink, and dissolve, revealing the workspace over about 4.8 seconds.
+The preview shows the sweep in light and dark mode. The source build on `main` randomly selects either Support Unit Standby or Orbital Link at startup. Once the DSH workspace is ready, an irregular band of light and dark squares sweeps from left to right. Tiles carry the opening artwork and text as they drift, shrink, and dissolve, revealing the workspace over about 4.8 seconds.
 
 The opening follows DSH's light, dark, or system appearance, using lighter sand or a distinct charcoal tone to keep the sweep and fragments visible against the workspace. Press Esc or enable system reduced motion to skip the animation. It runs at client startup. Enabling the theme in an open client keeps the workspace on screen.
 
@@ -30,6 +30,7 @@ The opening follows DSH's light, dark, or system appearance, using lighter sand 
 - A reverse-video selection and distinct keyboard focus, with colors tuned for light and dark surfaces
 - Structural rules for tools, approval, and errors. Model names, user messages, and error details come from the host
 - Brief selection and expansion feedback that respects reduced motion. Runtime styles are shipped in the package
+- A hidden-icon scan in the source build. Start from the small marker in the welcome area, then click empty space to scan and find the randomly hidden pixel icons against the clock
 
 Brand and status components use host slots. The base theme remains available when applicable slots or session data are unavailable.
 

@@ -1,3 +1,5 @@
+import { SPRITE_PALETTES, SUPPORT_RUNS } from './pixel-sprites.js';
+
 const SCENE_TIMELINE_MS = 480;
 const PLAYBACK_DURATION_MS = 4800;
 const BOOT_SELECTOR = ':scope > [data-dsh-boot]';
@@ -8,18 +10,19 @@ const DARK_THEME = 'data-ds-dark-theme';
 
 const PALETTES = {
   light: {
-    paper: '#e8e2d1', grid: '#dcd5c3', ink: '#26231e',
-    rail: '#817a6d', rule: '#625c50', ruleMuted: '#aaa491',
+    paper: '#e6e0d0', ink: '#302d25', surface: '#d8d0bd',
     brightTile: '#fffdf2', darkTile: '#302d26',
   },
   dark: {
-    paper: '#38342c', grid: '#443f35', ink: '#ece8d9',
-    rail: '#9d9582', rule: '#b0a793', ruleMuted: '#817a6d',
+    paper: '#2d2a24', ink: '#ebe5d5', surface: '#37332b',
     brightTile: '#f6f4ee', darkTile: '#10100f',
   },
 };
 
-type OpeningPalette = typeof PALETTES.light;
+type Mode = keyof typeof PALETTES;
+type OpeningPalette = (typeof PALETTES)[Mode];
+type OpeningScene = 'support' | 'orbit';
+type Point = [x: number, y: number];
 
 interface Tile {
   x: number;
@@ -40,49 +43,164 @@ function noise(x: number, y: number, salt: number): number {
 }
 
 function drawOpening(
-  ctx: CanvasRenderingContext2D, width: number, height: number, chinese: boolean, palette: OpeningPalette,
+  ctx: CanvasRenderingContext2D, width: number, height: number, chinese: boolean, mode: Mode, scene: OpeningScene,
 ): void {
-  ctx.fillStyle = palette.paper;
-  ctx.fillRect(0, 0, width, height);
-  ctx.fillStyle = palette.grid;
-  for (let x = 0; x < width; x += 32) ctx.fillRect(x, 0, 1, height);
-  for (let y = 0; y < height; y += 32) ctx.fillRect(0, y, width, 1);
+  const { paper, ink, surface } = PALETTES[mode];
+  const spriteColors = SPRITE_PALETTES[mode];
+  const amber = spriteColors.e;
+  const narrow = width < 600;
+  const scale = narrow ? Math.min(1, width / 390, height / 650) : Math.min(1, width / 900, height / 570);
+  const margin = narrow ? Math.min(26, width * .08) : Math.round(width * .077);
 
-  const margin = Math.max(16, width * .035);
-  const titleSize = Math.max(24, Math.min(57, width * .058));
-  const blockWidth = Math.min(width - margin * 2, 740);
-  const x = (width - blockWidth) / 2;
-  const y = Math.round(height * .47);
-  const font = 'system-ui, "Microsoft YaHei UI", sans-serif';
-  ctx.fillStyle = palette.rail;
-  ctx.fillRect(margin, 52, width - margin * 2, 1);
-  ctx.fillRect(margin, height - 44, width - margin * 2, 1);
-  ctx.fillStyle = palette.ink;
-  ctx.font = '600 12px Consolas, monospace';
-  ctx.fillText('YoRHa', margin, 36);
-  ctx.font = `700 ${titleSize}px ${font}`;
-  for (const [offset, filled] of [[0, true], [titleSize * .54, false]] as const) {
-    const left = x + offset;
-    const top = y - titleSize * .75;
-    ctx.beginPath();
-    ctx.moveTo(left, top + titleSize * .29);
-    ctx.lineTo(left + titleSize * .42, top + titleSize * .08);
-    ctx.lineTo(left + titleSize * .42, top + titleSize * .70);
-    ctx.lineTo(left, top + titleSize * .91);
-    ctx.closePath();
-    ctx.strokeStyle = palette.ink;
-    if (filled) ctx.fill();
-    else ctx.stroke();
+  function fill(x: number, y: number, w: number, h: number, color: string, alpha = 1): void {
+    ctx.fillStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
-  ctx.fillText(chinese ? 'YoRHa 战术终端' : 'YoRHa Tactical Terminal',
-    x + titleSize + 12, y, blockWidth - titleSize - 12);
-  ctx.fillStyle = palette.rule;
-  ctx.fillRect(x, y + 24, blockWidth, 1);
-  ctx.fillStyle = palette.ruleMuted;
-  ctx.fillRect(x, y + 28, blockWidth, 1);
-  ctx.fillStyle = palette.ink;
-  ctx.font = `14px ${font}`;
-  ctx.fillText(chinese ? '正在准备工作区' : 'Preparing workspace', x, y + 56);
+
+  function line([start, ...points]: Point[], alpha: number, color = ink): void {
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.moveTo(Math.round(start[0]) + .5, Math.round(start[1]) + .5);
+    for (const [x, y] of points) ctx.lineTo(Math.round(x) + .5, Math.round(y) + .5);
+    ctx.stroke();
+  }
+
+  function cross(x: number, y: number, size = 4, alpha = .55): void {
+    line([[x - size, y], [x + size, y]], alpha);
+    line([[x, y - size], [x, y + size]], alpha);
+  }
+
+  function title(x: number, y: number): void {
+    const size = Math.max(24, Math.round((narrow ? 42 : 72) * scale));
+    const gap = Math.max(.6, scale);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'left';
+    ctx.font = `540 ${size}px system-ui, sans-serif`;
+    ctx.letterSpacing = `${(narrow ? 4 : 8) * gap}px`;
+    ctx.fillText('YoRHa', x, y);
+    ctx.letterSpacing = '0px';
+    line([[x, y + 20 * gap], [x + (narrow ? 126 : 169) * gap, y + 20 * gap]], .48);
+    fill(x, y + 35 * gap, 5, 5, amber);
+    ctx.globalAlpha = .92;
+    ctx.fillStyle = ink;
+    ctx.font = '400 15px system-ui, "Microsoft YaHei UI", sans-serif';
+    ctx.fillText(chinese ? '正在准备工作区' : 'Preparing workspace', x + 15, y + 42 * gap);
+  }
+
+  function drawFrame(): void {
+    const top = narrow ? Math.min(38, height * .12) : height * .12;
+    const bottom = height - top;
+    const right = width - margin;
+    const corner = narrow ? 22 : 44;
+    line([[margin, top + 11], [margin, top], [margin + corner, top]], .66);
+    line([[margin + corner + 8, top], [right - 13, top]], .22);
+    line([[margin + 13, bottom], [right - corner - 8, bottom]], .22);
+    line([[right - corner, bottom], [right, bottom], [right, bottom - 11]], .66);
+    cross(right - 3, top, 3, .45);
+    cross(margin + 3, bottom, 3, .45);
+  }
+
+  function drawSupport(): void {
+    const x = Math.round(width * (narrow ? .53 : .664));
+    const y = Math.round(height * (narrow ? .385 : .485));
+    const unit = Math.max(1, Math.round((narrow ? 10 : 15) * scale));
+    const half = (narrow ? 117 : 190) * scale;
+    const left = x - half;
+    const right = x + half;
+    const top = y - half * .79;
+    const bottom = y + half * .79;
+    const tab = 13 * scale;
+    const arm = 75 * scale;
+    fill(left, top, half * 2, bottom - top, surface);
+    ctx.setLineDash([2, narrow ? 6 : 9]);
+    for (let column = -3; column <= 3; column++) {
+      const gx = x + column * half / 4;
+      line([[gx, top + tab], [gx, bottom - tab]], .20);
+    }
+    ctx.setLineDash([]);
+    line([[left, top + 35 * scale], [left, top + tab], [left + tab, top], [left + arm, top]], .73);
+    line([[right - arm, bottom], [right - tab, bottom], [right, bottom - tab], [right, bottom - 35 * scale]], .73);
+    line([[left - 15, y], [x - unit * 8 - 6, y]], .56);
+    line([[x + unit * 8 + 6, y], [right + 15, y]], .56);
+    cross(left - 15, y);
+    cross(right + 15, y);
+    for (const [sx, sy, sw, sh, tone] of SUPPORT_RUNS) {
+      fill(x + (sx - 8) * unit, y + (sy - 7.58) * unit, sw * unit, sh * unit, spriteColors[tone]);
+    }
+    const sensorX = x + unit * 1.5;
+    const sensorY = y - unit * 2.08;
+    line([[sensorX + unit, sensorY], [x + unit * 7, sensorY], [right - tab, top + 18 * scale]], .85, amber);
+    fill(right - tab - 3, top + 18 * scale - 3, 6, 6, amber);
+    line([[x - 20, bottom + 16], [x + 20, bottom + 16]], .55);
+    for (let n = -2; n <= 2; n++) line([[x + 10 * n, bottom + 12], [x + 10 * n, bottom + 19]], .55);
+    title(margin + (narrow ? 4 : 69 * scale), height * (narrow ? .66 : .506));
+  }
+
+  function drawOrbit(): void {
+    const x = width * (narrow ? .62 : .681);
+    const y = height * (narrow ? .385 : .47);
+    const radius = (narrow ? 89 : 154) * scale;
+    const angle = -.46;
+    const rx = radius * 1.67;
+    const ry = radius * .43;
+
+    function arc(rx: number, ry: number, angle: number, start: number, end: number, alpha: number): void {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = ink;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, angle, start, end);
+      ctx.stroke();
+    }
+
+    ctx.setLineDash([3, narrow ? 5 : 8]);
+    line([[margin, y], [Math.min(width - margin, x + rx), y]], .32);
+    line([[x, y - radius * 1.44], [x, y + radius * 1.44]], .32);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = surface;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    const step = narrow ? 6 : 8;
+    for (let row = 0; row < radius * .84 / step; row++) {
+      const sy = y + radius * .31 + row * step;
+      const sx = x - radius * 1.11 + (row % 3) * step;
+      line([[sx, sy], [x + radius * 2, sy - radius * .43]], .28);
+    }
+    ctx.restore();
+
+    arc(radius, radius, 0, 0, Math.PI * 2, .72);
+    ctx.setLineDash([5, narrow ? 4 : 7]);
+    arc(rx, ry, angle, Math.PI, Math.PI * 2, .45);
+    ctx.setLineDash([]);
+    arc(rx, ry, angle, 0, Math.PI, .85);
+    const phase = 2.45;
+    const ox = rx * Math.cos(phase);
+    const oy = ry * Math.sin(phase);
+    const bx = x + ox * Math.cos(angle) - oy * Math.sin(angle);
+    const by = y + ox * Math.sin(angle) + oy * Math.cos(angle);
+    fill(bx - 5, by - 5, 10, 10, paper);
+    fill(bx - 3, by - 3, 6, 6, amber);
+    const elbow = bx - (narrow ? 13 : 42);
+    line([[bx - 7, by], [elbow, by], [elbow - 13, by + 13], [elbow - 30, by + 13]], .84, amber);
+    cross(x, y, 4, .67);
+    cross(x, y - radius * 1.22);
+    cross(x, y + radius * 1.22);
+    title(margin + (narrow ? 4 : 66 * scale), height * (narrow ? .673 : .535));
+  }
+
+  ctx.save();
+  ctx.lineWidth = 1;
+  fill(0, 0, width, height, paper);
+  drawFrame();
+  if (scene === 'support') drawSupport();
+  else drawOrbit();
+  ctx.restore();
 }
 
 function makeTiles(width: number, height: number, cell: number) {
@@ -203,7 +321,8 @@ export function mountStartup(): (() => void) | undefined {
   const ctx = visibleContext;
   const source = sourceContext;
   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
-  let palette = readPalette();
+  const scene: OpeningScene = Math.random() < .5 ? 'support' : 'orbit';
+  let mode = readMode();
 
   root.setAttribute(STARTED_MARKER, '');
   canvas.dataset.yorhaStartup = 'waiting';
@@ -214,17 +333,17 @@ export function mountStartup(): (() => void) | undefined {
   let starting = false;
   let fallback = 0;
 
-  function readPalette(): OpeningPalette {
+  function readMode(): Mode {
     // DSH publishes its persisted preference before the client modules load.
     const preference = document.documentElement.getAttribute(THEME_SOURCE);
-    if (preference === 'light' || preference === 'dark') return PALETTES[preference];
-    if (preference === 'system') return systemTheme.matches ? PALETTES.dark : PALETTES.light;
-    return document.body.hasAttribute(DARK_THEME) || systemTheme.matches ? PALETTES.dark : PALETTES.light;
+    if (preference === 'light' || preference === 'dark') return preference;
+    if (preference === 'system') return systemTheme.matches ? 'dark' : 'light';
+    return document.body.hasAttribute(DARK_THEME) || systemTheme.matches ? 'dark' : 'light';
   }
 
   function paintSource(): void {
     const language = document.documentElement.lang || window.navigator.language;
-    drawOpening(source, opening.width, opening.height, language.startsWith('zh'), palette);
+    drawOpening(source, opening.width, opening.height, language.startsWith('zh'), mode, scene);
   }
 
   function paintOpening(): void {
@@ -237,9 +356,9 @@ export function mountStartup(): (() => void) | undefined {
   }
 
   function onTheme(): void {
-    const nextPalette = readPalette();
-    if (nextPalette === palette) return;
-    palette = nextPalette;
+    const nextMode = readMode();
+    if (nextMode === mode) return;
+    mode = nextMode;
     paintSource();
     if (!starting) ctx.drawImage(opening, 0, 0);
   }
@@ -288,7 +407,7 @@ export function mountStartup(): (() => void) | undefined {
         finish();
         return;
       }
-      render(elapsed * SCENE_TIMELINE_MS / PLAYBACK_DURATION_MS, palette);
+      render(elapsed * SCENE_TIMELINE_MS / PLAYBACK_DURATION_MS, PALETTES[mode]);
       frame = window.requestAnimationFrame(update);
     }
     frame = window.requestAnimationFrame(update);

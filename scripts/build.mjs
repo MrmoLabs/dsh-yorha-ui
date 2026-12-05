@@ -43,19 +43,26 @@ runTsc('tsconfig.esm.json');
 runTsc('tsconfig.client.json');
 
 await mkdir('dist', { recursive: true });
-let clientCode = await readFile(join(root, '.build', 'client', 'client.js'), 'utf8');
-const embedded = [];
-for (const [file, binding] of [
+// Shared asset bindings are initialized before the renderers that import them.
+const clientModules = new Map([
+  ['pixel-sprites', 'pixelSpritesModule'],
   ['startup', 'startupModule'],
   ['workspace-decoration', 'workspaceDecorationModule'],
-]) {
-  const code = await readFile(join(root, '.build', 'client', file + '.js'), 'utf8');
-  const rewritten = clientCode.replace(`require("./${file}.js")`, binding);
-  if (rewritten === clientCode) throw new Error(`expected ${file} in the browser entry`);
-  clientCode = rewritten;
-  embedded.push(`const ${binding}=(exports=>{\n${code}\nreturn exports;})({});\n`);
+  ['home-scan', 'homeScanModule'],
+]);
+
+function inlineClientImports(code) {
+  return code.replace(/require\("\.\/([\w-]+)\.js"\)/g,
+    (statement, file) => clientModules.get(file) ?? statement);
 }
-const combined = embedded.join('') + clientCode;
+
+const embedded = [];
+for (const [file, binding] of clientModules) {
+  const code = await readFile(join(root, '.build', 'client', file + '.js'), 'utf8');
+  embedded.push(`const ${binding}=(exports=>{\n${inlineClientImports(code)}\nreturn exports;})({});\n`);
+}
+const clientCode = await readFile(join(root, '.build', 'client', 'client.js'), 'utf8');
+const combined = embedded.join('') + inlineClientImports(clientCode);
 const code = combined.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
 const ownCode = code.replace(/\brequire\((['"])react\1\)/g, '');
 if (/\bimport\b|\brequire\s*\(/.test(ownCode)) {
