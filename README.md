@@ -21,7 +21,7 @@ These captures show the current source build running in isolated DSH Web and Win
 
 ![Opening comparison showing Support Unit Standby in light mode and Orbital Link in dark mode](docs/previews/yorha-startup.gif)
 
-The source build randomly selects **Support Unit Standby** or **Orbital Link** at startup. The preview shows Support Unit Standby in light mode on the left and Orbital Link in dark mode on the right. Once the DSH workspace is ready, a diagonal sweep breaks the actual opening artwork into squares that drift, shrink, and fade over about 4.8 seconds.
+At startup, the plugin randomly selects **Support Unit Standby** or **Orbital Link**. The preview shows Support Unit Standby in light mode on the left and Orbital Link in dark mode on the right. Once the DSH workspace is ready, a diagonal sweep breaks the actual opening artwork into squares that drift, shrink, and fade over about 4.8 seconds.
 
 Both scenes follow DSH's light, dark, or system appearance. Press Esc or enable reduced motion to skip the animation.
 
@@ -59,7 +59,7 @@ npx.cmd --yes @deepseek-ai/dsh@latest plugin --profile web add -w dsh-yorha-ui
 
 ### Install from source
 
-`v0.2.0` introduced the full-window startup transition. Build from the `main` branch to try the randomized openings and hidden-icon scan shown above.
+The randomized openings and hidden-icon scan are available starting with `v0.3.0`. Build from `main` to try subsequent changes.
 
 ```powershell
 git clone https://github.com/MrmoLabs/dsh-yorha-ui.git
