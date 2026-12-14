@@ -1462,6 +1462,7 @@ const UI_FONT = "system-ui, 'Segoe UI', 'Microsoft YaHei UI', sans-serif";
 const NO_SHADOW = '0 0 0 0 transparent';
 /** Crisp 0.5px registration-line "elevation" used instead of soft shadows. */
 const REGISTRATION_LINE = '0 0 0 0.5px var(--dsw-elevation-stroke-color)';
+const MENU_SURFACE = { light: '#EFECDF', dark: '#332F29' };
 const REPOSITORY_URL = 'https://github.com/MrmoLabs/dsh-yorha-ui';
 /**
  * Full alias-layer override for the DeepSeek Harness Web shell.
@@ -1555,12 +1556,15 @@ exports.YORHA_TOKENS = {
     // — floating chrome ------------------------------------------------------
     '--dsw-alias-toast-bg': { light: '#201D19', dark: '#0F0E0B' },
     '--dsw-alias-tooltip-bg': { light: '#201D19', dark: '#0F0E0B' },
+    // MenuSurface uses its own fill underneath the options and sticky groups.
+    '--dsw-menu-surface-fill': MENU_SURFACE,
+    '--dsw-alias-menu-group-header-fill': MENU_SURFACE,
     // — feature-specific surfaces ---------------------------------------------
     '--dsw-specific-bubble': { light: '#EFECDF', dark: '#2E2B25' },
     '--dsw-specific-bubble-highlight': { light: '#E2DED0', dark: '#39362F' },
     '--dsw-specific-input-major': { light: '#E8E5D6', dark: '#211F1A' },
     '--dsw-specific-login-input': { light: '#E2DED0', dark: '#211F1A' },
-    '--dsw-specific-menu': { light: '#EFECDF', dark: '#332F29' },
+    '--dsw-specific-menu': MENU_SURFACE,
     '--dsw-specific-selector': { light: '#E2DED0', dark: '#39362F' },
     '--dsw-specific-sidebar-fill': { light: '#C0BBA9', dark: '#1E1C18' },
     '--dsw-specific-sidebar-nav-item-active': { light: '#F0EDE0', dark: '#39362F' },

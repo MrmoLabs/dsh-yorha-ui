@@ -305,7 +305,10 @@ test('apply mounts one token layer and shared decorations until the last cleanup
 
   assert.equal(first.tokenLayers.length, 1);
   assert.equal(first.tokenLayers[0].source, 'yorha-palette');
-  assert.equal(Object.keys(first.tokenLayers[0].tokens).length, 114);
+  const { tokens } = first.tokenLayers[0];
+  assert.equal(Object.keys(tokens).length, 116);
+  assert.deepEqual(tokens['--dsw-menu-surface-fill'], tokens['--dsw-specific-menu']);
+  assert.deepEqual(tokens['--dsw-alias-menu-group-header-fill'], tokens['--dsw-specific-menu']);
   assert.equal(document.head.children.length, 1);
   assert.equal(document.body.children.length, 1);
   const [link] = document.body.children;
