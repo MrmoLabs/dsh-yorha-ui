@@ -2102,6 +2102,25 @@ body.dsh-plugin-yorha [data-composer-card] :is([data-composer-input], [data-comp
   background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
 }
 
+/* The rotating ring relies on rounded corners. Keep the task's status label and icon slot. */
+body.dsh-plugin-yorha [data-testid="todo-panel"] [data-status="in_progress"] > [role="img"] > [data-state="ongoing"] {
+  display: inline-grid;
+  place-items: center;
+  color: var(--dsw-alias-state-warn-label);
+}
+
+body.dsh-plugin-yorha [data-testid="todo-panel"] [data-status="in_progress"] > [role="img"] > [data-state="ongoing"] > * {
+  display: none;
+}
+
+body.dsh-plugin-yorha [data-testid="todo-panel"] [data-status="in_progress"] > [role="img"] > [data-state="ongoing"]::before {
+  content: "";
+  width: 8px;
+  height: 10px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
 body.dsh-plugin-yorha [data-conversation-content] [data-tool][data-state],
 body.dsh-plugin-yorha [data-conversation-content] [class$="_turnErrorRow"][role="status"] {
   border-inline-start: 1px solid var(--dsw-alias-border-l3);
