@@ -405,8 +405,13 @@ test('optional presentation contributes a localized hero and reads the bound ses
   assert.equal(game.props.className, 'yorha-scan-game');
   assert.equal(wrappedContent, content);
   const t = key => dictionaries.zh[key];
-  const hero = registrations.get('conversation.hero.brand.mark')({ t });
-  assert.equal(hero.children[1].children[0], 'YoRHa 战术终端');
+  const renderHero = registrations.get('conversation.hero.brand.mark');
+  for (const [locale, help] of [['zh', '选择工作区或输入指令'], ['en', 'Choose a workspace or enter a command.']]) {
+    const [, heading, helper] = renderHero({ t: key => dictionaries[locale][key] }).children;
+    assert.equal(heading.props.role, 'heading');
+    assert.equal(heading.children[0], 'Glory to mankind');
+    assert.equal(helper.children[0], help);
+  }
   const render = registrations.get('conversation.session.header.utilities');
   assert.equal(render({ sessionId: 'current', t }), null);
   const snapshot = new Map([

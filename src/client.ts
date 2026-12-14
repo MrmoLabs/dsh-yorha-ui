@@ -834,7 +834,6 @@ declare function require(name: 'react'): HostReact;
 const UI_LOCALE = 'dsh-yorha-ui';
 const UI_STRINGS = {
   en: {
-    heading: 'YoRHa Tactical Terminal',
     inputHelp: 'Choose a workspace or enter a command.',
     running: 'Running',
     approval: 'Awaiting approval',
@@ -842,7 +841,6 @@ const UI_STRINGS = {
     'plan-review': 'Awaiting plan review',
   },
   zh: {
-    heading: 'YoRHa 战术终端',
     inputHelp: '选择工作区或输入指令',
     running: '执行中',
     approval: '等待审批',
@@ -895,7 +893,7 @@ function registerPresentation(ctx: PresentationCtx): void {
     react.useEffect(() => heading.current ? mountRegistrationMarks(heading.current) : undefined, []);
     return h('span', { className: 'yorha-hero-title' },
       h(Mark, null),
-      h('span', { ref: heading, className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, t('heading')),
+      h('span', { ref: heading, className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, 'Glory to mankind'),
       h('span', { className: 'yorha-hero-help' }, t('inputHelp')));
   }
   function HeroFrame({ hero, children }: { hero: boolean; children: unknown }) {

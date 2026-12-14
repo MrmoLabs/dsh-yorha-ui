@@ -2206,7 +2206,6 @@ exports.inject = ['theme'];
 const UI_LOCALE = 'dsh-yorha-ui';
 const UI_STRINGS = {
     en: {
-        heading: 'YoRHa Tactical Terminal',
         inputHelp: 'Choose a workspace or enter a command.',
         running: 'Running',
         approval: 'Awaiting approval',
@@ -2214,7 +2213,6 @@ const UI_STRINGS = {
         'plan-review': 'Awaiting plan review',
     },
     zh: {
-        heading: 'YoRHa 战术终端',
         inputHelp: '选择工作区或输入指令',
         running: '执行中',
         approval: '等待审批',
@@ -2252,7 +2250,7 @@ function registerPresentation(ctx) {
     function Hero({ t }) {
         const heading = react.useRef(null);
         react.useEffect(() => heading.current ? (0, workspace_decoration_js_1.mountRegistrationMarks)(heading.current) : undefined, []);
-        return h('span', { className: 'yorha-hero-title' }, h(Mark, null), h('span', { ref: heading, className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, t('heading')), h('span', { className: 'yorha-hero-help' }, t('inputHelp')));
+        return h('span', { className: 'yorha-hero-title' }, h(Mark, null), h('span', { ref: heading, className: 'yorha-hero-heading', role: 'heading', 'aria-level': 1 }, 'Glory to mankind'), h('span', { className: 'yorha-hero-help' }, t('inputHelp')));
     }
     function HeroFrame({ hero, children }) {
         const frame = react.useRef(null);
