@@ -2106,23 +2106,54 @@ body.dsh-plugin-yorha [data-composer-card] :is([data-composer-input], [data-comp
   background: var(--dsw-alias-brand-primary-new-colorprimary-new-color);
 }
 
-/* The rotating ring relies on rounded corners. Keep the task's status label and icon slot. */
-body.dsh-plugin-yorha [data-testid="todo-panel"] [data-status="in_progress"] > [role="img"] > [data-state="ongoing"] {
+/* StateDot and uploading file cards draw their loaders with rounded borders. */
+body.dsh-plugin-yorha :is(
+  span[data-state="ongoing"]:has(> [class$="_spinnerRotor"]),
+  [title]:has(> [class$="_progressTrack"]) > span[class$="_icon"] > span[class$="_spinner"]
+) {
   display: inline-grid;
   place-items: center;
+  border: 0;
   color: var(--dsw-alias-state-warn-label);
+  animation: none;
+
+  & > :is([class$="_spinnerTrack"], [class$="_spinnerRotor"]) {
+    display: none;
+  }
+
+  &::before,
+  &::after {
+    content: "";
+    grid-area: 1 / 1;
+    inline-size: min(100%, 16px);
+    block-size: 6px;
+  }
+
+  &::before {
+    background: linear-gradient(
+      to right,
+      currentColor 24%, transparent 24% 38%,
+      currentColor 38% 62%, transparent 62% 76%,
+      currentColor 76%
+    );
+    opacity: .42;
+  }
+
+  &::after {
+    background: linear-gradient(currentColor 0 0) center / 24% 100% no-repeat;
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    &::after {
+      animation: yorha-activity-scan 1050ms steps(1, end) infinite;
+    }
+  }
 }
 
-body.dsh-plugin-yorha [data-testid="todo-panel"] [data-status="in_progress"] > [role="img"] > [data-state="ongoing"] > * {
-  display: none;
-}
-
-body.dsh-plugin-yorha [data-testid="todo-panel"] [data-status="in_progress"] > [role="img"] > [data-state="ongoing"]::before {
-  content: "";
-  width: 8px;
-  height: 10px;
-  background: currentColor;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
+@keyframes yorha-activity-scan {
+  0% { background-position: left center; }
+  33.333% { background-position: center; }
+  66.667%, 100% { background-position: right center; }
 }
 
 body.dsh-plugin-yorha [data-conversation-content] [data-tool][data-state],
